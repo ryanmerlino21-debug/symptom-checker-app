@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Symptom Checker</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="site-header">
+    <h1>Symptom Checker</h1>
+  </header>
+
+  <div class="emergency-banner">
+    If this is a medical emergency, call 911 (or your local emergency number) right away.
+  </div>
+
+  <main class="container">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="disclaimer">
+    <strong>Disclaimer:</strong> This tool is for general informational purposes only.
+    It uses a small, hand-curated set of common conditions (enriched with live,
+    public data from the NIH) and is <em>not</em> a medical device, diagnosis,
+    or substitute for professional care. Always consult a qualified healthcare
+    provider about your symptoms.
+  </footer>
+</body>
+</html>

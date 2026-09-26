@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block content %}
+  <div class="progress">Question {{ step }} of {{ total }}</div>
+  <h2>{{ question.title }}</h2>
+  <p class="subtitle">{{ question.subtitle }}</p>
+
+  <form method="post">
+    <div class="options">
+      {% for key, label in question.options %}
+        <label class="option">
+          <input type="checkbox" name="symptoms" value="{{ key }}"
+            {% if key in saved %}checked{% endif %}>
+          {{ label }}
+        </label>
+      {% endfor %}
+    </div>
+
+    <button type="submit" class="btn">
+      {% if step == total %}See possible conditions{% else %}Next{% endif %}
+    </button>
+  </form>
+{% endblock %}
