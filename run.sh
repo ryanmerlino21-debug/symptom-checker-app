@@ -16,7 +16,7 @@ source .venv/bin/activate
 pip install -q -r requirements.txt
 
 echo ""
-echo "Starting the app... open this in your browser: http://127.0.0.1:5000"
+echo "Starting the app... open this in your browser: http://127.0.0.1:${PORT:-5001}"
 echo "(Press Control+C in this window to stop it.)"
 echo ""
 python3 app.py

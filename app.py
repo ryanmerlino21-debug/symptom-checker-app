@@ -86,4 +86,6 @@ def result():
 
 
 if __name__ == "__main__":
-    app.run(debug=False)
+    # Port 5000 is taken by AirPlay Receiver on macOS, so default to 5001.
+    # Override with e.g. PORT=8000 ./run.sh if that is busy too.
+    app.run(debug=False, port=int(os.environ.get("PORT", 5001)))

@@ -17,9 +17,9 @@ The user checks symptoms across a few question pages. The app scores their answe
 ./run.sh
 ```
 
-Then open <http://127.0.0.1:5000>. The first run creates a virtual environment and installs the requirements automatically.
+Then open <http://127.0.0.1:5001>. The first run creates a virtual environment and installs the requirements automatically. Press Control+C in the terminal to stop it. After editing Python files or templates, stop and run it again to see the changes.
 
-**macOS note:** if you see "Address already in use / Port 5000 is in use", macOS AirPlay Receiver is using that port. Turn it off in System Settings (search "AirPlay Receiver") or change the port in `app.py`.
+**Port note:** the app uses port 5001 because macOS AirPlay Receiver occupies port 5000. If 5001 is busy too, pick another with `PORT=8000 ./run.sh` and open that port instead.
 
 ## Project layout
 
