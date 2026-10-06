@@ -9,7 +9,9 @@ A symptom education and triage tool for CAI 5724 (AI Design Project). It is **ed
 
 ## Current state (rough draft)
 
-The user checks symptoms across a few question pages. The app scores their answers against a small hand-curated list of conditions (`knowledge_base.py`) and enriches the results with live data from the NIH National Library of Medicine's free [Clinical Tables API](https://clinicaltables.nlm.nih.gov/apidoc/conditions/v3/doc.html) (`nlm_client.py`). No API key or account is needed.
+First, the user is asked about emergency warning signs (chest pain, stroke signs, etc.); checking any of these skips straight to a "call 911" message instead of a symptom list. Otherwise, the user checks symptoms across a few question pages (and can optionally describe things in their own words on the first page -- a simple keyword matcher picks out any symptoms it recognizes). The app scores the answers against a hand-curated list of 14 conditions (`knowledge_base.py`), shows a rough urgency banner (self-care vs. see a doctor within 24 hours), and enriches each result with live data from the NIH's free [Clinical Tables API](https://clinicaltables.nlm.nih.gov/apidoc/conditions/v3/doc.html) (`nlm_client.py`) plus a link to that specific condition's Mayo Clinic and Johns Hopkins Medicine page. No API key or account is needed for any of this.
+
+The free-text matching and urgency banner are simple, offline stand-ins for real AI models (see `nlp_lite.py` for exactly what they do and don't do) -- they keep the app free to run, at the cost of being much less capable than a trained model. Swapping in real models for these is good next-milestone work.
 
 ## Getting started
 
@@ -59,11 +61,22 @@ After editing Python files or templates, stop the app and run it again, then ref
 
 ## Project layout
 
-- `app.py`: Flask routes (questions, results)
-- `knowledge_base.py`: question definitions and condition data
+- `app.py`: Flask routes (emergency check, questions, results, scoring, urgency banner)
+- `knowledge_base.py`: question definitions, condition data, red-flag list, free-text synonym list
 - `nlm_client.py`: lookups against the NIH Clinical Tables API
+- `nlp_lite.py`: the lightweight, keyless free-text extraction and text-similarity functions (see the module docstring for what these are simplified stand-ins for)
 - `templates/`, `static/`: HTML pages and styles
 - `run.sh`: one-command launcher for macOS/Linux
+- `tests/`: automated tests (see below)
+
+## Running tests
+
+```bash
+pip install -r requirements-dev.txt
+pytest
+```
+
+The tests cover the scoring logic, the free-text keyword matcher, and the main page flows (including that checking an emergency warning sign actually skips the condition list). Run them after changing `app.py`, `knowledge_base.py`, or `nlp_lite.py` to catch accidental breakage before pushing.
 
 ## Planned architecture (Milestone 2)
 
@@ -72,3 +85,7 @@ The final design takes free-text answers and runs four AI modules: symptom infor
 ## Secrets
 
 Never commit API keys. If one is added later, keep it in a local `.env` file (already in `.gitignore`) and read it from the environment.
+
+## Credits
+
+Icons are from [Heroicons](https://github.com/tailwindlabs/heroicons) (MIT License, Tailwind Labs), embedded directly in the templates -- no external requests or API key needed.

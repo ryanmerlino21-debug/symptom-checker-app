@@ -9,6 +9,7 @@ venv/
 __pycache__/
 *.py[cod]
 .ipynb_checkpoints/
+.pytest_cache/
 
 # Node (in case a front end is added later)
 node_modules/
