@@ -9,15 +9,40 @@
   <p class="subtitle">Check anything below that applies to you right now. This helps us catch true emergencies before the regular questions.</p>
 
   <form method="post">
-    <div class="options options-redflag">
+    <div class="options options-redflag" id="redflag-options">
       {% for key, label in red_flags %}
         <label class="option option-redflag">
           <input type="checkbox" name="red_flags" value="{{ key }}" {% if key in saved %}checked{% endif %}>
           {{ label }}
         </label>
       {% endfor %}
+      <label class="option option-none">
+        <input type="checkbox" name="red_flags" value="none" id="none-option">
+        None of the above -- continue to the regular questions
+      </label>
     </div>
 
     <button type="submit" class="btn">Continue</button>
   </form>
+
+  <script>
+    (function () {
+      var group = document.getElementById("redflag-options");
+      var none = document.getElementById("none-option");
+      var others = group.querySelectorAll('input[type="checkbox"]:not(#none-option)');
+
+      none.addEventListener("change", function () {
+        if (none.checked) {
+          others.forEach(function (box) { box.checked = false; });
+          none.closest("form").submit();
+        }
+      });
+
+      others.forEach(function (box) {
+        box.addEventListener("change", function () {
+          if (box.checked) none.checked = false;
+        });
+      });
+    })();
+  </script>
 {% endblock %}

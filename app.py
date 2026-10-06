@@ -86,6 +86,13 @@ def index():
 def emergency_check():
     if request.method == "POST":
         selected = request.form.getlist("red_flags")
+        # "none" is a UI-only sentinel (see emergency_check.html), not a
+        # real red flag -- drop it before storing. If it was submitted
+        # alongside an actual red flag (shouldn't happen with JS enabled,
+        # but a no-JS submission could do it), the real flag still wins:
+        # for an emergency check, a false "all clear" is the one mistake
+        # we can't afford to make.
+        selected = [flag for flag in selected if flag != "none"]
         session["red_flags"] = selected
         session["emergency"] = bool(selected)
         if session["emergency"]:
@@ -109,12 +116,10 @@ def question(step):
     if request.method == "POST":
         selected = request.form.getlist("symptoms")
         # "none" is a UI-only sentinel (see question.html), not a real
-        # symptom id -- treat it as an explicit empty answer rather than
-        # letting it leak into scoring. JS already prevents checking it
-        # alongside a real symptom, but handle that case here too in case
-        # the form was submitted without JS.
-        if "none" in selected:
-            selected = []
+        # symptom id -- drop it before storing. If a real symptom was
+        # also submitted (shouldn't happen with JS enabled, but a no-JS
+        # submission could do it), the real symptom wins.
+        selected = [symptom for symptom in selected if symptom != "none"]
         answers = session.get("answers", {})
         answers[q["id"]] = selected
         session["answers"] = answers

@@ -81,13 +81,34 @@ def test_none_of_the_above_is_stored_as_no_symptoms(client):
     assert "didn't select any symptoms".encode() in result.data
 
 
-def test_none_of_the_above_overrides_other_checkboxes_server_side(client):
+def test_real_symptom_wins_if_submitted_alongside_none(client):
     # Defends against a form submitted without JS, where both a real
-    # symptom and "none" could end up selected at once.
+    # symptom and "none" could end up selected at once -- the real
+    # symptom should still count rather than being silently discarded.
     client.get("/")
     client.post("/emergency-check", data={})
     client.post("/question/1", data={"symptoms": ["fever", "none"]})
     for step in range(2, 6):
         client.post(f"/question/{step}", data={})
     result = client.get("/result")
-    assert "didn't select any symptoms".encode() in result.data
+    assert "didn't select any symptoms".encode() not in result.data
+
+
+def test_none_of_the_above_on_emergency_check_continues_to_questions(client):
+    client.get("/")
+    resp = client.post("/emergency-check", data={"red_flags": "none"})
+    assert resp.status_code == 302
+    assert "/question/1" in resp.headers["Location"]
+
+
+def test_real_red_flag_wins_if_submitted_alongside_none(client):
+    # Same safety-first precedence as above, but here it really matters:
+    # a false "all clear" on the emergency check is the one mistake this
+    # tool can't afford to make.
+    client.get("/")
+    resp = client.post("/emergency-check", data={"red_flags": ["chest_pain", "none"]})
+    assert resp.status_code == 302
+    assert "/result" in resp.headers["Location"]
+
+    result = client.get("/result")
+    assert b"call 911" in result.data.lower()
