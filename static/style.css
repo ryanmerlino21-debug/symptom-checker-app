@@ -103,6 +103,12 @@ body {
   accent-color: #dc2626;
 }
 
+.option-none {
+  color: #6b7280;
+  font-style: italic;
+  border-style: dashed;
+}
+
 .btn {
   display: inline-flex;
   align-items: center;

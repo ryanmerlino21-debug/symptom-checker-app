@@ -63,3 +63,31 @@ def test_back_link_present_on_later_question_steps(client):
     client.post("/emergency-check", data={})
     resp = client.get("/question/2")
     assert b"back-link" in resp.data
+
+
+def test_none_of_the_above_is_stored_as_no_symptoms(client):
+    client.get("/")
+    client.post("/emergency-check", data={})
+    resp = client.post("/question/1", data={"symptoms": ["none"]})
+    assert resp.status_code == 302
+    assert "/question/2" in resp.headers["Location"]
+
+    # Confirm "none" never leaks into scoring as if it were a real symptom.
+    client.post("/question/2", data={})
+    client.post("/question/3", data={})
+    client.post("/question/4", data={})
+    client.post("/question/5", data={})
+    result = client.get("/result")
+    assert "didn't select any symptoms".encode() in result.data
+
+
+def test_none_of_the_above_overrides_other_checkboxes_server_side(client):
+    # Defends against a form submitted without JS, where both a real
+    # symptom and "none" could end up selected at once.
+    client.get("/")
+    client.post("/emergency-check", data={})
+    client.post("/question/1", data={"symptoms": ["fever", "none"]})
+    for step in range(2, 6):
+        client.post(f"/question/{step}", data={})
+    result = client.get("/result")
+    assert "didn't select any symptoms".encode() in result.data

@@ -108,6 +108,13 @@ def question(step):
 
     if request.method == "POST":
         selected = request.form.getlist("symptoms")
+        # "none" is a UI-only sentinel (see question.html), not a real
+        # symptom id -- treat it as an explicit empty answer rather than
+        # letting it leak into scoring. JS already prevents checking it
+        # alongside a real symptom, but handle that case here too in case
+        # the form was submitted without JS.
+        if "none" in selected:
+            selected = []
         answers = session.get("answers", {})
         answers[q["id"]] = selected
         session["answers"] = answers
