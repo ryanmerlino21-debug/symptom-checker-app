@@ -1,0 +1,65 @@
+def test_index_redirects_to_emergency_check(client):
+    resp = client.get("/")
+    assert resp.status_code == 302
+    assert "/emergency-check" in resp.headers["Location"]
+
+
+def test_red_flag_skips_straight_to_emergency_result(client):
+    client.get("/")
+    resp = client.post("/emergency-check", data={"red_flags": "chest_pain"})
+    assert resp.status_code == 302
+    assert "/result" in resp.headers["Location"]
+
+    result = client.get("/result")
+    assert result.status_code == 200
+    assert b"call 911" in result.data.lower()
+    # An emergency result should not show a differential list of conditions.
+    assert b"Possible conditions" not in result.data
+
+
+def test_no_red_flags_continues_to_questions(client):
+    client.get("/")
+    resp = client.post("/emergency-check", data={})
+    assert resp.status_code == 302
+    assert "/question/1" in resp.headers["Location"]
+
+
+def test_no_symptoms_selected_shows_no_matches(client):
+    client.get("/")
+    client.post("/emergency-check", data={})
+    for step in range(1, 6):
+        client.post(f"/question/{step}", data={})
+    resp = client.get("/result")
+    assert resp.status_code == 200
+    assert "didn't select any symptoms".encode() in resp.data
+
+
+def test_known_symptom_combo_matches_influenza(client):
+    client.get("/")
+    client.post("/emergency-check", data={})
+    client.post("/question/1", data={"symptoms": ["fever", "chills"]})
+    client.post("/question/2", data={"symptoms": ["cough"]})
+    client.post("/question/3", data={})
+    client.post("/question/4", data={"symptoms": ["headache", "muscle_aches"]})
+    client.post("/question/5", data={"symptoms": ["severe_symptoms"]})
+    resp = client.get("/result")
+    assert resp.status_code == 200
+    assert b"Influenza" in resp.data
+
+
+def test_free_text_description_surfaces_detected_symptoms(client):
+    client.get("/")
+    client.post("/emergency-check", data={})
+    client.post("/question/1", data={"description": "I have a terrible headache and keep throwing up"})
+    for step in range(2, 6):
+        client.post(f"/question/{step}", data={})
+    resp = client.get("/result")
+    assert resp.status_code == 200
+    assert b"picked up on" in resp.data
+
+
+def test_back_link_present_on_later_question_steps(client):
+    client.get("/")
+    client.post("/emergency-check", data={})
+    resp = client.get("/question/2")
+    assert b"back-link" in resp.data
