@@ -66,6 +66,8 @@ def result():
                 "matched": sorted(intersection),
                 "description": info["description"],
                 "seek_care": info["seek_care"],
+                "mayo_url": info.get("mayo_url"),
+                "hopkins_url": info.get("hopkins_url"),
             }
         )
 

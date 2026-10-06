@@ -4,6 +4,11 @@
 # a licensed diagnostic engine. Results are enriched at display time with
 # live, official data from the NIH's free Clinical Tables API (see
 # nlm_client.py) -- no signup or API key required for any of this.
+#
+# Each condition also links out to its own Mayo Clinic and Johns Hopkins
+# Medicine patient-education page (mayo_url / hopkins_url) so the result
+# screen cites specific, authoritative articles rather than a generic
+# homepage link.
 
 QUESTIONS = [
     {
@@ -76,6 +81,8 @@ CONDITIONS = {
             "resolves on its own within 7-10 days."
         ),
         "seek_care": "See a doctor if symptoms last more than 10 days or worsen significantly.",
+        "mayo_url": "https://www.mayoclinic.org/diseases-conditions/common-cold/symptoms-causes/syc-20351605",
+        "hopkins_url": "https://www.hopkinsmedicine.org/health/conditions-and-diseases/common-cold",
     },
     "Influenza": {
         "symptoms": {"fever", "chills", "muscle_aches", "fatigue", "cough", "headache", "severe_symptoms"},
@@ -84,6 +91,8 @@ CONDITIONS = {
             "often with sudden onset and more severe than a cold."
         ),
         "seek_care": "Seek care for difficulty breathing, persistent chest pain, or symptoms that improve then return worse.",
+        "mayo_url": "https://www.mayoclinic.org/diseases-conditions/flu/symptoms-causes/syc-20351719",
+        "hopkins_url": "https://www.hopkinsmedicine.org/health/conditions-and-diseases/influenza",
     },
     "COVID-19": {
         "symptoms": {"fever", "cough", "fatigue", "loss_of_taste_smell", "shortness_of_breath", "sore_throat", "muscle_aches"},
@@ -92,6 +101,8 @@ CONDITIONS = {
             "to serious respiratory illness."
         ),
         "seek_care": "Seek immediate care for trouble breathing, persistent chest pain, confusion, or bluish lips/face.",
+        "mayo_url": "https://www.mayoclinic.org/diseases-conditions/coronavirus/symptoms-causes/syc-20479963",
+        "hopkins_url": "https://www.hopkinsmedicine.org/health/conditions-and-diseases/coronavirus",
     },
     "Migraine": {
         "symptoms": {"headache", "sensitivity_to_light", "nausea", "dizziness", "recurring"},
@@ -100,6 +111,8 @@ CONDITIONS = {
             "headaches, sometimes with nausea and light sensitivity."
         ),
         "seek_care": "See a doctor if this is the 'worst headache of your life' or comes with confusion, vision loss, or weakness.",
+        "mayo_url": "https://www.mayoclinic.org/diseases-conditions/migraine-headache/symptoms-causes/syc-20360201",
+        "hopkins_url": "https://www.hopkinsmedicine.org/health/conditions-and-diseases/headache/migraine-headaches",
     },
     "Gastroenteritis": {
         "symptoms": {"nausea", "vomiting", "diarrhea", "abdominal_pain", "fever", "loss_of_appetite", "under_3_days"},
@@ -108,6 +121,8 @@ CONDITIONS = {
             "causing digestive upset."
         ),
         "seek_care": "Seek care for signs of dehydration, blood in stool/vomit, or symptoms lasting more than a few days.",
+        "mayo_url": "https://www.mayoclinic.org/first-aid/first-aid-gastroenteritis/basics/art-20056595",
+        "hopkins_url": "https://www.hopkinsmedicine.org/health/conditions-and-diseases/understanding-viral-gastroenteritis",
     },
     "Strep Throat": {
         "symptoms": {"sore_throat", "fever", "headache", "under_3_days"},
@@ -116,6 +131,8 @@ CONDITIONS = {
             "requires antibiotic treatment."
         ),
         "seek_care": "See a doctor for testing and possible antibiotics, especially with fever and severe throat pain.",
+        "mayo_url": "https://www.mayoclinic.org/diseases-conditions/strep-throat/symptoms-causes/syc-20350338",
+        "hopkins_url": "https://www.hopkinsmedicine.org/health/conditions-and-diseases/strep-throat",
     },
     "Seasonal Allergies": {
         "symptoms": {"runny_nose", "sensitivity_to_light", "fatigue", "recurring", "cough"},
@@ -124,6 +141,8 @@ CONDITIONS = {
             "causing nasal and eye symptoms."
         ),
         "seek_care": "See a doctor if over-the-counter antihistamines don't help or symptoms interfere with daily life.",
+        "mayo_url": "https://www.mayoclinic.org/diseases-conditions/hay-fever/symptoms-causes/syc-20373039",
+        "hopkins_url": "https://www.hopkinsmedicine.org/health/conditions-and-diseases/seasonal-allergies",
     },
     "Sinusitis": {
         "symptoms": {"headache", "runny_nose", "3_to_7_days", "fatigue", "over_a_week"},
@@ -132,6 +151,8 @@ CONDITIONS = {
             "cold, causing facial pressure and congestion."
         ),
         "seek_care": "See a doctor if symptoms last more than 10 days or you have severe facial pain and fever.",
+        "mayo_url": "https://www.mayoclinic.org/diseases-conditions/acute-sinusitis/symptoms-causes/syc-20351671",
+        "hopkins_url": "https://www.hopkinsmedicine.org/health/conditions-and-diseases/sinusitis",
     },
     "Urinary Tract Infection": {
         "symptoms": {"abdominal_pain", "fever", "fatigue", "recurring"},
@@ -140,6 +161,8 @@ CONDITIONS = {
             "causing pain and urinary symptoms."
         ),
         "seek_care": "See a doctor promptly, especially with fever or back pain, since untreated UTIs can spread to the kidneys.",
+        "mayo_url": "https://www.mayoclinic.org/diseases-conditions/urinary-tract-infection/symptoms-causes/syc-20353447",
+        "hopkins_url": "https://www.hopkinsmedicine.org/health/conditions-and-diseases/urinary-tract-infections",
     },
     "Mononucleosis": {
         "symptoms": {"fatigue", "fever", "sore_throat", "over_a_week", "night_sweats"},
@@ -148,5 +171,7 @@ CONDITIONS = {
             "fatigue, fever, and swollen lymph nodes."
         ),
         "seek_care": "See a doctor if fatigue is severe or persists for weeks, or if you have upper-left abdominal pain (spleen involvement).",
+        "mayo_url": "https://www.mayoclinic.org/diseases-conditions/mononucleosis/symptoms-causes/syc-20350328",
+        "hopkins_url": "https://www.hopkinsmedicine.org/health/conditions-and-diseases/infectious-mononucleosis",
     },
 }

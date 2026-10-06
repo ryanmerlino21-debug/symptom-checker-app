@@ -25,6 +25,14 @@
               {% if m.nih.icd10_code %}&middot; ICD-10: {{ m.nih.icd10_code }} ({{ m.nih.icd10_name }}){% endif %}
             </p>
           {% endif %}
+          {% if m.mayo_url or m.hopkins_url %}
+            <p class="sources">
+              <strong>Learn more:</strong>
+              {% if m.mayo_url %}<a href="{{ m.mayo_url }}" target="_blank" rel="noopener">Mayo Clinic</a>{% endif %}
+              {% if m.mayo_url and m.hopkins_url %}&middot;{% endif %}
+              {% if m.hopkins_url %}<a href="{{ m.hopkins_url }}" target="_blank" rel="noopener">Johns Hopkins Medicine</a>{% endif %}
+            </p>
+          {% endif %}
         </div>
       {% endfor %}
     </div>
