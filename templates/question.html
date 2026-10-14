@@ -1,11 +1,25 @@
 {% extends "base.html" %}
 {% block content %}
+  <a class="back-link" href="{% if step > 1 %}{{ url_for('question', step=step-1) }}{% else %}{{ url_for('emergency_check') }}{% endif %}">
+    <svg class="icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M10.5 19.5L3 12M3 12L10.5 4.5M3 12H21" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    Back
+  </a>
+
   <div class="progress">Question {{ step }} of {{ total }}</div>
   <h2>{{ question.title }}</h2>
   <p class="subtitle">{{ question.subtitle }}</p>
 
   <form method="post">
-    <div class="options">
+    {% if step == 1 %}
+      <label class="field-label" for="description">Describe your symptoms in your own words (optional)</label>
+      <textarea class="text-input" id="description" name="description" rows="3"
+        placeholder="e.g. I've had a pounding headache and I feel sick to my stomach since yesterday">{{ description or '' }}</textarea>
+      <p class="field-hint">We'll pick out any symptoms we recognize and add them to your answers below -- feel free to also just use the checkboxes.</p>
+    {% endif %}
+
+    <div class="options" id="symptom-options">
       {% for key, label in question.options %}
         <label class="option">
           <input type="checkbox" name="symptoms" value="{{ key }}"
@@ -13,10 +27,35 @@
           {{ label }}
         </label>
       {% endfor %}
+      <label class="option option-none">
+        <input type="checkbox" name="symptoms" value="none" id="none-option">
+        None of the above
+      </label>
     </div>
 
     <button type="submit" class="btn">
       {% if step == total %}See possible conditions{% else %}Next{% endif %}
     </button>
   </form>
+
+  <script>
+    (function () {
+      var group = document.getElementById("symptom-options");
+      var none = document.getElementById("none-option");
+      var others = group.querySelectorAll('input[type="checkbox"]:not(#none-option)');
+
+      none.addEventListener("change", function () {
+        if (none.checked) {
+          others.forEach(function (box) { box.checked = false; });
+          none.closest("form").submit();
+        }
+      });
+
+      others.forEach(function (box) {
+        box.addEventListener("change", function () {
+          if (box.checked) none.checked = false;
+        });
+      });
+    })();
+  </script>
 {% endblock %}

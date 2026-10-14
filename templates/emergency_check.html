@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block content %}
+  <h2>
+    <svg class="icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M11.9998 9.00006V12.7501M2.69653 16.1257C1.83114 17.6257 2.91371 19.5001 4.64544 19.5001H19.3541C21.0858 19.5001 22.1684 17.6257 21.303 16.1257L13.9487 3.37819C13.0828 1.87736 10.9167 1.87736 10.0509 3.37819L2.69653 16.1257ZM11.9998 15.7501H12.0073V15.7576H11.9998V15.7501Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    Before we begin
+  </h2>
+  <p class="subtitle">Check anything below that applies to you right now. This helps us catch true emergencies before the regular questions.</p>
+
+  <form method="post">
+    <div class="options options-redflag" id="redflag-options">
+      {% for key, label in red_flags %}
+        <label class="option option-redflag">
+          <input type="checkbox" name="red_flags" value="{{ key }}" {% if key in saved %}checked{% endif %}>
+          {{ label }}
+        </label>
+      {% endfor %}
+      <label class="option option-none">
+        <input type="checkbox" name="red_flags" value="none" id="none-option">
+        None of the above -- continue to the regular questions
+      </label>
+    </div>
+
+    <button type="submit" class="btn">Continue</button>
+  </form>
+
+  <script>
+    (function () {
+      var group = document.getElementById("redflag-options");
+      var none = document.getElementById("none-option");
+      var others = group.querySelectorAll('input[type="checkbox"]:not(#none-option)');
+
+      none.addEventListener("change", function () {
+        if (none.checked) {
+          others.forEach(function (box) { box.checked = false; });
+          none.closest("form").submit();
+        }
+      });
+
+      others.forEach(function (box) {
+        box.addEventListener("change", function () {
+          if (box.checked) none.checked = false;
+        });
+      });
+    })();
+  </script>
+{% endblock %}
