@@ -321,8 +321,25 @@ body {
   color: #6b7280;
 }
 
+.hero-illustration {
+  display: block;
+  width: 100%;
+  max-width: 420px;
+  height: auto;
+  margin: 0 auto 1.2rem;
+}
+
+.results-illustration {
+  display: block;
+  width: 100%;
+  max-width: 260px;
+  height: auto;
+  margin: 0 auto 1.2rem;
+}
+
 @media print {
-  .site-header, .emergency-banner, .back-link, .no-print {
+  .site-header, .emergency-banner, .back-link, .no-print,
+  .hero-illustration, .results-illustration {
     display: none;
   }
 

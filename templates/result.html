@@ -26,6 +26,7 @@
       <p>No matches found in this tool's condition list for the symptoms you selected.
          That doesn't mean nothing is wrong &mdash; please consult a healthcare provider.</p>
     {% else %}
+      <img class="results-illustration" src="{{ url_for('static', filename='illustrations/results.svg') }}" alt="" aria-hidden="true">
       <p class="subtitle">Based on the symptoms you selected, ranked by how closely they match:</p>
       <div class="matches">
         {% for m in matches %}
