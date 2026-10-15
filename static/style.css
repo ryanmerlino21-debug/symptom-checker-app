@@ -455,6 +455,12 @@ fieldset.options, fieldset.options-redflag {
   margin-top: 0;
 }
 
+.intro-example-hint {
+  font-size: 0.8rem;
+  color: #6b7280;
+  margin-top: 0.6rem;
+}
+
 .try-this {
   margin-top: 1.5rem;
   padding-top: 1.2rem;
