@@ -1,11 +1,42 @@
-def test_index_redirects_to_emergency_check(client):
+def test_index_shows_the_intro_tutorial(client):
     resp = client.get("/")
+    assert resp.status_code == 200
+    assert b"The problem" in resp.data
+    assert b"See an example result" in resp.data
+    assert b"Start the real walkthrough" in resp.data
+
+
+def test_start_resets_session_and_redirects_to_emergency_check(client):
+    resp = client.get("/start")
     assert resp.status_code == 302
     assert "/emergency-check" in resp.headers["Location"]
 
 
+def test_example_shows_a_full_result_with_no_clicking(client):
+    resp = client.get("/example")
+    assert resp.status_code == 302
+    assert "/result" in resp.headers["Location"]
+
+    result = client.get("/result")
+    assert result.status_code == 200
+    assert b"Influenza" in result.data
+    assert b"evidence-box" in result.data  # the Mayo/Hopkins citation box
+    assert b"triage-consultation_24" in result.data  # severe_symptoms was included
+
+
+def test_example_overwrites_any_previous_session_state(client):
+    # If someone had already answered questions, /example shouldn't mix
+    # their old answers in with the canned example set.
+    client.get("/start")
+    client.post("/question/1", data={"symptoms": ["painful_urination"]})
+    client.get("/example")
+    result = client.get("/result")
+    assert b"Urinary Tract Infection" not in result.data
+    assert b"Influenza" in result.data
+
+
 def test_low_confidence_note_shown_for_weak_match(client):
-    client.get("/")
+    client.get("/start")
     client.post("/emergency-check", data={})
     # "dizziness" alone only overlaps with Migraine's 5-symptom set, for a
     # Dice score of 2*1/(1+5) = 33% -- below the confidence threshold.
@@ -19,7 +50,7 @@ def test_low_confidence_note_shown_for_weak_match(client):
 
 
 def test_no_low_confidence_note_for_strong_match(client):
-    client.get("/")
+    client.get("/start")
     client.post("/emergency-check", data={})
     client.post("/question/1", data={"symptoms": ["fever", "chills"]})
     client.post("/question/2", data={"symptoms": ["cough"]})
@@ -34,7 +65,7 @@ def test_adaptive_flow_skips_irrelevant_categories(client):
     # Selecting only painful_urination leaves UTI/Kidney Infection as the
     # only candidates -- neither has a respiratory symptom, so step 2
     # should be skipped straight to step 3 (digestive).
-    client.get("/")
+    client.get("/start")
     client.post("/emergency-check", data={})
     resp = client.post("/question/1", data={"symptoms": ["painful_urination"]})
     assert "/question/3" in resp.headers["Location"]
@@ -51,14 +82,14 @@ def test_adaptive_flow_skips_irrelevant_categories(client):
 
 
 def test_adaptive_flow_asks_everything_when_nothing_selected_yet(client):
-    client.get("/")
+    client.get("/start")
     client.post("/emergency-check", data={})
     resp = client.post("/question/1", data={})
     assert "/question/2" in resp.headers["Location"]
 
 
 def test_child_bumps_mild_case_to_consultation_24(client):
-    client.get("/")
+    client.get("/start")
     client.post("/emergency-check", data={"age_group": "child"})
     client.post("/question/1", data={"symptoms": ["runny_nose"]})
     client.post("/question/2", data={"symptoms": ["cough"]})
@@ -71,7 +102,7 @@ def test_child_bumps_mild_case_to_consultation_24(client):
 
 
 def test_pregnant_uti_shows_pregnancy_specific_note(client):
-    client.get("/")
+    client.get("/start")
     client.post("/emergency-check", data={"pregnant": "yes"})
     client.post("/question/1", data={"symptoms": ["painful_urination", "fever"]})
     client.post("/question/3", data={})
@@ -82,14 +113,14 @@ def test_pregnant_uti_shows_pregnancy_specific_note(client):
 
 
 def test_emergency_result_mentions_child_and_pregnancy(client):
-    client.get("/")
+    client.get("/start")
     client.post("/emergency-check", data={"red_flags": "chest_pain", "age_group": "child", "pregnant": "yes"})
     resp = client.get("/result")
     assert b"this is for a child and that you" in resp.data
 
 
 def test_lang_toggle_switches_and_persists(client):
-    client.get("/")
+    client.get("/start")
     resp = client.get("/lang/es", headers={"Referer": "http://localhost/emergency-check"})
     assert resp.status_code == 302
 
@@ -99,7 +130,7 @@ def test_lang_toggle_switches_and_persists(client):
 
 
 def test_spanish_flow_end_to_end_matches_condition(client):
-    client.get("/")
+    client.get("/start")
     client.get("/lang/es")
     client.post("/emergency-check", data={})
     client.post("/question/1", data={"symptoms": ["fever", "chills"]})
@@ -117,7 +148,7 @@ def test_spanish_flow_end_to_end_matches_condition(client):
 def test_spanish_child_and_pregnant_notes_render_correctly(client):
     # Specifically guards the imperative+pronoun accent mistakes caught
     # during manual review (menciónale/menciónalo, not mencionále/mencionálo).
-    client.get("/")
+    client.get("/start")
     client.get("/lang/es")
     client.post("/emergency-check", data={"red_flags": "chest_pain", "age_group": "child", "pregnant": "yes"})
     resp = client.get("/result")
@@ -146,7 +177,7 @@ def test_conditions_page_lists_every_condition(client):
 
 
 def test_red_flag_skips_straight_to_emergency_result(client):
-    client.get("/")
+    client.get("/start")
     resp = client.post("/emergency-check", data={"red_flags": "chest_pain"})
     assert resp.status_code == 302
     assert "/result" in resp.headers["Location"]
@@ -159,14 +190,14 @@ def test_red_flag_skips_straight_to_emergency_result(client):
 
 
 def test_no_red_flags_continues_to_questions(client):
-    client.get("/")
+    client.get("/start")
     resp = client.post("/emergency-check", data={})
     assert resp.status_code == 302
     assert "/question/1" in resp.headers["Location"]
 
 
 def test_no_symptoms_selected_shows_no_matches(client):
-    client.get("/")
+    client.get("/start")
     client.post("/emergency-check", data={})
     for step in range(1, 6):
         client.post(f"/question/{step}", data={})
@@ -176,7 +207,7 @@ def test_no_symptoms_selected_shows_no_matches(client):
 
 
 def test_known_symptom_combo_matches_influenza(client):
-    client.get("/")
+    client.get("/start")
     client.post("/emergency-check", data={})
     client.post("/question/1", data={"symptoms": ["fever", "chills"]})
     client.post("/question/2", data={"symptoms": ["cough"]})
@@ -189,7 +220,7 @@ def test_known_symptom_combo_matches_influenza(client):
 
 
 def test_free_text_description_surfaces_detected_symptoms(client):
-    client.get("/")
+    client.get("/start")
     client.post("/emergency-check", data={})
     client.post("/question/1", data={"description": "I have a terrible headache and keep throwing up"})
     for step in range(2, 6):
@@ -200,14 +231,14 @@ def test_free_text_description_surfaces_detected_symptoms(client):
 
 
 def test_back_link_present_on_later_question_steps(client):
-    client.get("/")
+    client.get("/start")
     client.post("/emergency-check", data={})
     resp = client.get("/question/2")
     assert b"back-link" in resp.data
 
 
 def test_none_of_the_above_is_stored_as_no_symptoms(client):
-    client.get("/")
+    client.get("/start")
     client.post("/emergency-check", data={})
     resp = client.post("/question/1", data={"symptoms": ["none"]})
     assert resp.status_code == 302
@@ -226,7 +257,7 @@ def test_real_symptom_wins_if_submitted_alongside_none(client):
     # Defends against a form submitted without JS, where both a real
     # symptom and "none" could end up selected at once -- the real
     # symptom should still count rather than being silently discarded.
-    client.get("/")
+    client.get("/start")
     client.post("/emergency-check", data={})
     client.post("/question/1", data={"symptoms": ["fever", "none"]})
     for step in range(2, 6):
@@ -236,14 +267,14 @@ def test_real_symptom_wins_if_submitted_alongside_none(client):
 
 
 def test_none_of_the_above_on_emergency_check_continues_to_questions(client):
-    client.get("/")
+    client.get("/start")
     resp = client.post("/emergency-check", data={"red_flags": "none"})
     assert resp.status_code == 302
     assert "/question/1" in resp.headers["Location"]
 
 
 def test_painful_urination_matches_uti(client):
-    client.get("/")
+    client.get("/start")
     client.post("/emergency-check", data={})
     client.post("/question/1", data={"symptoms": ["fever", "painful_urination"]})
     client.post("/question/2", data={})
@@ -256,7 +287,7 @@ def test_painful_urination_matches_uti(client):
 
 
 def test_matched_symptoms_cite_mayo_and_hopkins(client):
-    client.get("/")
+    client.get("/start")
     client.post("/emergency-check", data={})
     client.post("/question/1", data={"symptoms": ["fever", "chills"]})
     client.post("/question/2", data={"symptoms": ["cough"]})
@@ -272,7 +303,7 @@ def test_real_red_flag_wins_if_submitted_alongside_none(client):
     # Same safety-first precedence as above, but here it really matters:
     # a false "all clear" on the emergency check is the one mistake this
     # tool can't afford to make.
-    client.get("/")
+    client.get("/start")
     resp = client.post("/emergency-check", data={"red_flags": ["chest_pain", "none"]})
     assert resp.status_code == 302
     assert "/result" in resp.headers["Location"]
@@ -289,7 +320,7 @@ def test_404_shows_branded_error_page(client):
 
 
 def test_security_headers_present_on_every_response(client):
-    resp = client.get("/")
+    resp = client.get("/start")
     assert resp.headers.get("X-Content-Type-Options") == "nosniff"
     assert resp.headers.get("X-Frame-Options") == "DENY"
     assert "default-src 'self'" in resp.headers.get("Content-Security-Policy", "")
@@ -300,7 +331,7 @@ def test_no_inline_scripts_or_handlers_anywhere(client):
     # Regression guard for the CSP above: if an inline <script> or
     # onclick/onchange ever creeps back in, it would be silently blocked
     # by the browser (no visible error), so catch it here instead.
-    client.get("/")
+    client.get("/start")
     client.post("/emergency-check", data={})
     for path in ("/emergency-check", "/question/1", "/conditions"):
         page = client.get(path).data.decode()

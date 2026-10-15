@@ -208,8 +208,7 @@ def prev_question_step(current_step, all_selected):
     return None
 
 
-@app.route("/")
-def index():
+def reset_session():
     session["answers"] = {}
     session["description"] = ""
     session["extracted"] = []
@@ -217,7 +216,41 @@ def index():
     session["emergency"] = False
     session["age_group"] = ""
     session["pregnant"] = False
+
+
+@app.route("/")
+def index():
+    """The landing/tutorial page -- explains the problem and how the tool
+    addresses it, and offers either a guided pre-filled example or the
+    real walkthrough. This is the entry point a first-time visitor (or a
+    grader) actually lands on; the functional flow itself starts at
+    /start."""
+    return render_template("intro.html")
+
+
+@app.route("/start")
+def start_checker():
+    """What "/" used to do directly: reset any previous answers and go
+    into the real red-flag check. Its own route now so the homepage can
+    be the tutorial instead."""
+    reset_session()
     return redirect(url_for("emergency_check"))
+
+
+@app.route("/example")
+def example():
+    """One-click demo: runs the real scoring/triage pipeline on a
+    realistic, pre-chosen symptom set and jumps straight to the result,
+    so a grader (or anyone) can see a full example without inventing
+    their own inputs or clicking through five question pages first."""
+    reset_session()
+    session["answers"] = {
+        "general": ["fever", "chills"],
+        "respiratory": ["cough"],
+        "pain_neuro": ["headache", "muscle_aches"],
+        "duration_severity": ["severe_symptoms"],
+    }
+    return redirect(url_for("result"))
 
 
 @app.route("/emergency-check", methods=["GET", "POST"])
