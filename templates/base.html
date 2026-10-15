@@ -4,8 +4,24 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{{ t('site_title') }}</title>
+  <meta name="description" content="{{ t('meta_description') }}">
   <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="{{ t('site_title') }}">
+  <meta property="og:title" content="{{ t('site_title') }}">
+  <meta property="og:description" content="{{ t('meta_description') }}">
+  <meta property="og:url" content="{{ request.url_root }}">
+  <meta property="og:image" content="{{ request.url_root.rstrip('/') }}{{ url_for('static', filename='og-image.png') }}">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:locale" content="{{ 'es_ES' if lang == 'es' else 'en_US' }}">
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{{ t('site_title') }}">
+  <meta name="twitter:description" content="{{ t('meta_description') }}">
+  <meta name="twitter:image" content="{{ request.url_root.rstrip('/') }}{{ url_for('static', filename='og-image.png') }}">
 </head>
 <!-- Icons in this app are from Heroicons (MIT License, Tailwind Labs),
      https://github.com/tailwindlabs/heroicons -->

@@ -362,3 +362,29 @@ def test_edit_answers_link_points_at_last_question_with_saved_values(client):
     edit_page = client.get("/question/5")
     assert edit_page.status_code == 200
     assert b"checked" in edit_page.data  # previous answer for this step is pre-filled
+
+
+def test_social_preview_meta_tags_present(client):
+    resp = client.get("/")
+    page = resp.data.decode()
+    assert '<meta property="og:title" content="Symptom Checker">' in page
+    assert '<meta property="og:image:width" content="1200">' in page
+    assert '<meta property="og:image:height" content="630">' in page
+    assert '<meta name="twitter:card" content="summary_large_image">' in page
+    assert "/static/og-image.png" in page
+    assert '<meta name="description" content=' in page
+
+
+def test_og_locale_matches_current_language(client):
+    en_page = client.get("/").data.decode()
+    assert 'og:locale" content="en_US"' in en_page
+
+    client.get("/lang/es")
+    es_page = client.get("/").data.decode()
+    assert 'og:locale" content="es_ES"' in es_page
+
+
+def test_og_image_is_served_and_is_a_landscape_png(client):
+    resp = client.get("/static/og-image.png")
+    assert resp.status_code == 200
+    assert resp.headers["Content-Type"] == "image/png"

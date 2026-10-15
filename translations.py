@@ -21,6 +21,7 @@ UI = {
     "en": {
         "site_title": "Symptom Checker",
         "tagline": "Educational symptom guidance — not a diagnosis",
+        "meta_description": "Check your symptoms, get possible explanations grounded in Mayo Clinic and Johns Hopkins sources, and know when to seek care. Educational only, free, no account needed -- in English and Spanish.",
         "emergency_banner": "If this is a medical emergency, call 911 (or your local emergency number) right away.",
         "browse_conditions_link": "Browse all conditions in this tool",
         "disclaimer_label": "Disclaimer:",
@@ -102,6 +103,7 @@ UI = {
     "es": {
         "site_title": "Verificador de Síntomas",
         "tagline": "Orientación educativa sobre síntomas — no es un diagnóstico",
+        "meta_description": "Consulta tus síntomas, obtén posibles explicaciones basadas en fuentes de Mayo Clinic y Johns Hopkins, y sabe cuándo buscar atención médica. Educativo, gratuito y sin necesidad de cuenta -- en inglés y español.",
         "emergency_banner": "Si esto es una emergencia médica, llama al 911 (o al número de emergencias de tu localidad) de inmediato.",
         "browse_conditions_link": "Ver todas las afecciones de esta herramienta",
         "disclaimer_label": "Aviso legal:",
