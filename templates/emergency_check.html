@@ -1,15 +1,18 @@
 {% extends "base.html" %}
 {% block content %}
+  <img class="hero-illustration" src="{{ url_for('static', filename='illustrations/hero.svg') }}" alt="" aria-hidden="true">
+
   <h2>
     <svg class="icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
       <path d="M11.9998 9.00006V12.7501M2.69653 16.1257C1.83114 17.6257 2.91371 19.5001 4.64544 19.5001H19.3541C21.0858 19.5001 22.1684 17.6257 21.303 16.1257L13.9487 3.37819C13.0828 1.87736 10.9167 1.87736 10.0509 3.37819L2.69653 16.1257ZM11.9998 15.7501H12.0073V15.7576H11.9998V15.7501Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
     </svg>
-    Before we begin
+    {{ t('before_we_begin_heading') }}
   </h2>
-  <p class="subtitle">Check anything below that applies to you right now. This helps us catch true emergencies before the regular questions.</p>
+  <p class="subtitle">{{ t('before_we_begin_subtitle') }}</p>
 
   <form method="post">
-    <div class="options options-redflag" id="redflag-options">
+    <fieldset class="options options-redflag" id="redflag-options" data-none-group="manual">
+      <legend class="sr-only">{{ t('before_we_begin_heading') }}</legend>
       {% for key, label in red_flags %}
         <label class="option option-redflag">
           <input type="checkbox" name="red_flags" value="{{ key }}" {% if key in saved %}checked{% endif %}>
@@ -17,32 +20,35 @@
         </label>
       {% endfor %}
       <label class="option option-none">
-        <input type="checkbox" name="red_flags" value="none" id="none-option">
-        None of the above -- continue to the regular questions
+        <input type="checkbox" name="red_flags" value="none" data-none-option>
+        {{ t('none_redflag') }}
       </label>
+    </fieldset>
+
+    <div class="about-you">
+      <h3 class="col-heading">{{ t('about_you_heading') }}</h3>
+      <p class="col-subtitle">{{ t('about_you_subtitle') }}</p>
+      <fieldset class="options">
+        <legend class="sr-only">{{ t('about_you_heading') }}</legend>
+        <label class="option">
+          <input type="radio" name="age_group" value="child" {% if saved_age_group == "child" %}checked{% endif %}>
+          {{ t('age_child') }}
+        </label>
+        <label class="option">
+          <input type="radio" name="age_group" value="adult" {% if saved_age_group == "adult" %}checked{% endif %}>
+          {{ t('age_adult') }}
+        </label>
+        <label class="option">
+          <input type="radio" name="age_group" value="senior" {% if saved_age_group == "senior" %}checked{% endif %}>
+          {{ t('age_senior') }}
+        </label>
+        <label class="option">
+          <input type="checkbox" name="pregnant" value="yes" {% if saved_pregnant %}checked{% endif %}>
+          {{ t('pregnant_label') }}
+        </label>
+      </fieldset>
     </div>
 
-    <button type="submit" class="btn">Continue</button>
+    <button type="submit" class="btn">{{ t('continue_btn') }}</button>
   </form>
-
-  <script>
-    (function () {
-      var group = document.getElementById("redflag-options");
-      var none = document.getElementById("none-option");
-      var others = group.querySelectorAll('input[type="checkbox"]:not(#none-option)');
-
-      none.addEventListener("change", function () {
-        if (none.checked) {
-          others.forEach(function (box) { box.checked = false; });
-          none.closest("form").submit();
-        }
-      });
-
-      others.forEach(function (box) {
-        box.addEventListener("change", function () {
-          if (box.checked) none.checked = false;
-        });
-      });
-    })();
-  </script>
 {% endblock %}

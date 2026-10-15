@@ -1,63 +1,81 @@
 {% extends "base.html" %}
 {% block content %}
   {% if emergency %}
-    <div class="triage-banner triage-emergency">
+    <div class="triage-banner triage-emergency" role="alert">
       <svg class="icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
         <path d="M11.9998 9.00006V12.7501M2.69653 16.1257C1.83114 17.6257 2.91371 19.5001 4.64544 19.5001H19.3541C21.0858 19.5001 22.1684 17.6257 21.303 16.1257L13.9487 3.37819C13.0828 1.87736 10.9167 1.87736 10.0509 3.37819L2.69653 16.1257ZM11.9998 15.7501H12.0073V15.7576H11.9998V15.7501Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
       </svg>
-      <strong>Based on what you reported ({{ red_flags | join(', ') }}), please call 911 or go to the nearest emergency room now.</strong>
-      <p>This tool doesn't screen for serious emergencies beyond this point, so we're not showing a list of possible conditions here.</p>
+      <strong>{{ t('emergency_call').format(flags=red_flags | join(', ')) }}</strong>
+      <p>{{ t('emergency_no_list') }}</p>
+      {% if age_group == "child" or pregnant %}
+        <p>
+          {{ t('mention_prefix') }}
+          {% if age_group == "child" and pregnant %}{{ t('mention_child_and_pregnant') }}
+          {% elif age_group == "child" %}{{ t('mention_child') }}
+          {% else %}{{ t('mention_pregnant') }}
+          {% endif %}
+        </p>
+      {% endif %}
     </div>
-    <a href="{{ url_for('index') }}" class="btn">Start over</a>
+    <a href="{{ url_for('start_checker') }}" class="btn">{{ t('start_over_btn') }}</a>
   {% else %}
-    <h2>Possible conditions</h2>
+    <h2>{{ t('possible_conditions_heading') }}</h2>
 
     {% if triage %}
-      <div class="triage-banner triage-{{ triage.level }}">{{ triage.message }}</div>
+      <div class="triage-banner triage-{{ triage.level }}">
+        {{ triage.message }}
+        {% for note in triage.notes %}
+          <p class="triage-note">{{ note }}</p>
+        {% endfor %}
+      </div>
     {% endif %}
 
     {% if detected %}
-      <p class="detected-note">From your description, we also picked up on: {{ detected | join(', ') }}.</p>
+      <p class="detected-note">{{ t('detected_note').format(items=detected | join(', ')) }}</p>
+    {% endif %}
+
+    {% if low_confidence %}
+      <p class="low-confidence-note">{{ t('low_confidence_note') }}</p>
     {% endif %}
 
     {% if not has_selection %}
-      <p>You didn't select any symptoms, so no conditions could be matched.</p>
+      <p>{{ t('no_selection') }}</p>
     {% elif not matches %}
-      <p>No matches found in this tool's condition list for the symptoms you selected.
-         That doesn't mean nothing is wrong &mdash; please consult a healthcare provider.</p>
+      <p>{{ t('no_matches') }}</p>
     {% else %}
-      <p class="subtitle">Based on the symptoms you selected, ranked by how closely they match:</p>
+      <img class="results-illustration" src="{{ url_for('static', filename='illustrations/results.svg') }}" alt="" aria-hidden="true">
+      <p class="subtitle">{{ t('ranked_subtitle') }}</p>
       <div class="matches">
         {% for m in matches %}
           <div class="match-card">
             <div class="match-header">
-              <h3>{{ m.name }}</h3>
-              <span class="score">{{ m.score }}% match</span>
+              <h3>{{ m.display_name }}</h3>
+              <span class="score">{{ m.score }}{{ t('match_label') }}</span>
             </div>
             <p class="personalized-intro">{{ m.intro }}</p>
             <p>{{ m.description }}</p>
-            <p class="seek-care"><strong>When to seek care:</strong> {{ m.seek_care }}</p>
+            <p class="seek-care"><strong>{{ t('seek_care_label') }}</strong> {{ m.seek_care }}</p>
             <div class="evidence-box">
               <div class="evidence-header">
                 <svg class="icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                   <path d="M9 12.75L11.25 15L15 9.75M21 12C21 13.2683 20.3704 14.3895 19.4067 15.0682C19.6081 16.2294 19.2604 17.4672 18.3637 18.3639C17.467 19.2606 16.2292 19.6083 15.068 19.4069C14.3893 20.3705 13.2682 21 12 21C10.7319 21 9.61072 20.3705 8.93204 19.407C7.77066 19.6086 6.53256 19.261 5.6357 18.3641C4.73886 17.4673 4.39125 16.2292 4.59286 15.0678C3.62941 14.3891 3 13.2681 3 12C3 10.7319 3.62946 9.61077 4.59298 8.93208C4.39147 7.77079 4.7391 6.53284 5.63587 5.63607C6.53265 4.73929 7.77063 4.39166 8.93194 4.59319C9.61061 3.62955 10.7318 3 12 3C13.2682 3 14.3893 3.6295 15.068 4.59307C16.2294 4.39145 17.4674 4.73906 18.3643 5.6359C19.2611 6.53274 19.6087 7.77081 19.4071 8.93218C20.3706 9.61087 21 10.7319 21 12Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
                 </svg>
-                Confirmed by Mayo Clinic &amp; Johns Hopkins Medicine
+                {{ t('evidence_header') }}
               </div>
               <p class="evidence-symptoms">{{ m.matched | join(', ') }}</p>
             </div>
             {% if m.nih %}
               <p class="nih-tag">
-                Official NIH term: <strong>{{ m.nih.consumer_name or m.nih.primary_name }}</strong>
-                {% if m.nih.icd10_code %}&middot; ICD-10: {{ m.nih.icd10_code }} ({{ m.nih.icd10_name }}){% endif %}
+                {{ t('nih_term_label') }} <strong>{{ m.nih.consumer_name or m.nih.primary_name }}</strong>
+                {% if m.nih.icd10_code %}&middot; {{ t('icd10_label') }} {{ m.nih.icd10_code }} ({{ m.nih.icd10_name }}){% endif %}
               </p>
             {% endif %}
             {% if m.mayo_url or m.hopkins_url %}
               <p class="sources">
-                <strong>Learn more:</strong>
-                {% if m.mayo_url %}<a href="{{ m.mayo_url }}" target="_blank" rel="noopener">Mayo Clinic</a>{% endif %}
+                <strong>{{ t('learn_more_label') }}</strong>
+                {% if m.mayo_url %}<a href="{{ m.mayo_url }}" target="_blank" rel="noopener">{{ t('mayo_name') }}</a>{% endif %}
                 {% if m.mayo_url and m.hopkins_url %}&middot;{% endif %}
-                {% if m.hopkins_url %}<a href="{{ m.hopkins_url }}" target="_blank" rel="noopener">Johns Hopkins Medicine</a>{% endif %}
+                {% if m.hopkins_url %}<a href="{{ m.hopkins_url }}" target="_blank" rel="noopener">{{ t('hopkins_name') }}</a>{% endif %}
               </p>
             {% endif %}
           </div>
@@ -66,22 +84,23 @@
     {% endif %}
 
     <div class="further-reading">
-      <h3>Learn more from trusted sources</h3>
-      <p>For authoritative information, search your symptoms or the conditions above on:</p>
+      <h3>{{ t('learn_more_trusted_heading') }}</h3>
+      <p>{{ t('learn_more_trusted_text') }}</p>
       <ul>
-        <li><a href="https://www.mayoclinic.org/symptom-checker/select-symptom/itt-20009075" target="_blank" rel="noopener">Mayo Clinic Symptom Checker</a></li>
-        <li><a href="https://www.hopkinsmedicine.org/health" target="_blank" rel="noopener">Johns Hopkins Medicine Health Library</a></li>
+        <li><a href="https://www.mayoclinic.org/symptom-checker/select-symptom/itt-20009075" target="_blank" rel="noopener">{{ t('mayo_symptom_checker_link') }}</a></li>
+        <li><a href="https://www.hopkinsmedicine.org/health" target="_blank" rel="noopener">{{ t('hopkins_health_library_link') }}</a></li>
       </ul>
     </div>
 
     <div class="result-actions no-print">
-      <button type="button" class="btn btn-secondary" onclick="window.print()">
+      <button type="button" class="btn btn-secondary" data-action="print">
         <svg class="icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
           <path d="M6.72012 13.8287C6.47944 13.8589 6.23939 13.8911 6 13.9253M6.72012 13.8287C8.44957 13.6118 10.2117 13.5 12 13.5C13.7883 13.5 15.5504 13.6118 17.2799 13.8287M6.72012 13.8287L6.34091 18M17.2799 13.8287C17.5206 13.8589 17.7606 13.8911 18 13.9253M17.2799 13.8287L17.6591 18M17.6591 18L17.8885 20.5231C17.9484 21.182 17.4296 21.75 16.7681 21.75H7.23191C6.57038 21.75 6.05164 21.182 6.11153 20.5231L6.34091 18M17.6591 18H18.75C19.9926 18 21 16.9926 21 15.75V9.45569C21 8.37475 20.2321 7.44082 19.1631 7.28086C18.5293 7.18604 17.8916 7.10361 17.25 7.03381M6.34091 18H5.25C4.00736 18 3 16.9926 3 15.75V9.45569C3 8.37475 3.7679 7.44082 4.83694 7.28086C5.47066 7.18604 6.10843 7.10361 6.75 7.03381M17.25 7.03381C15.5258 6.84625 13.7741 6.75 12 6.75C10.2259 6.75 8.47423 6.84625 6.75 7.03381M17.25 7.03381V3.375C17.25 2.75368 16.7463 2.25 16.125 2.25H7.875C7.25368 2.25 6.75 2.75368 6.75 3.375V7.03381M18 10.5H18.0075V10.5075H18V10.5ZM15 10.5H15.0075V10.5075H15V10.5Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
-        Print / save as PDF
+        {{ t('print_btn') }}
       </button>
-      <a href="{{ url_for('index') }}" class="btn">Start over</a>
+      <a href="{{ url_for('question', step=total_steps) }}" class="btn btn-secondary">{{ t('edit_answers_btn') }}</a>
+      <a href="{{ url_for('start_checker') }}" class="btn">{{ t('start_over_btn') }}</a>
     </div>
   {% endif %}
 {% endblock %}

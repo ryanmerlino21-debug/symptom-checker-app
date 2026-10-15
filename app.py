@@ -4,6 +4,7 @@ from flask import Flask, redirect, render_template, request, session, url_for
 
 import nlm_client
 import nlp_lite
+import translations as i18n
 from knowledge_base import (
     CONDITIONS,
     HIGH_URGENCY_CONDITIONS,
@@ -15,9 +16,77 @@ from knowledge_base import (
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "dev-secret-key-change-me")
 
+
+@app.context_processor
+def inject_i18n():
+    """Makes `lang` and `t(key)` available in every template without
+    passing them from every route -- see translations.py."""
+    lang = session.get("lang", "en")
+    return {"lang": lang, "t": lambda key: i18n.t(key, lang)}
+
+
+@app.route("/lang/<code>")
+def set_lang(code):
+    if code in ("en", "es"):
+        session["lang"] = code
+    return redirect(request.referrer or url_for("index"))
+
+
+@app.after_request
+def set_security_headers(response):
+    """Baseline hardening headers. The CSP only allows same-origin
+    scripts/styles/images (no 'unsafe-inline') -- the two previously-
+    inline <script> blocks and the print button's onclick were moved
+    into static/js/app.js specifically so this could be strict. This
+    matters now that the app has a real path to a public Render URL,
+    not just localhost."""
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    response.headers["Permissions-Policy"] = "geolocation=(), microphone=(), camera=()"
+    response.headers["Content-Security-Policy"] = (
+        "default-src 'self'; "
+        "script-src 'self'; "
+        "style-src 'self'; "
+        "img-src 'self'; "
+        "frame-ancestors 'none'; "
+        "base-uri 'self'; "
+        "form-action 'self'"
+    )
+    return response
+
+
+@app.errorhandler(404)
+def handle_404(error):
+    lang = session.get("lang", "en")
+    return (
+        render_template(
+            "error.html",
+            heading=i18n.t("error_404_heading", lang),
+            text=i18n.t("error_404_text", lang),
+        ),
+        404,
+    )
+
+
+@app.errorhandler(500)
+def handle_500(error):
+    lang = session.get("lang", "en")
+    return (
+        render_template(
+            "error.html",
+            heading=i18n.t("error_500_heading", lang),
+            text=i18n.t("error_500_text", lang),
+        ),
+        500,
+    )
+
+
 # Short phrases appended to a condition's matched-symptom list when the
 # duration/severity checkboxes are part of the match, since their labels
 # read as full sentences rather than short noun phrases (see build_intro).
+LOW_CONFIDENCE_THRESHOLD = 35  # match score (0-100) below which we say so explicitly
+
 DURATION_PHRASES = {
     "under_3_days": "that started in the last few days",
     "3_to_7_days": "that have lasted 3 to 7 days",
@@ -27,59 +96,161 @@ DURATION_PHRASES = {
 }
 
 
-def build_intro(matched_ids, condition_name):
+def build_intro(matched_ids, condition_name, lang="en"):
     """Assemble a one-sentence, templated "personalized" lead-in for a
     match card from the user's own matched answers. This is NOT generated
     by an AI model -- it's a fixed sentence template filled in with the
     user's specific symptoms, so it stays free to run. A real generative
     model (module 4 of our Milestone 2 design) is the natural upgrade here
-    once the team picks a provider."""
+    once the team picks a provider. `condition_name` should already be
+    the display name in `lang` (see translations.translated_condition)."""
     core_ids = [i for i in matched_ids if i not in DURATION_PHRASES]
     qualifier_ids = [i for i in matched_ids if i in DURATION_PHRASES]
 
     if core_ids:
-        phrase = "Based on the symptoms you reported (" + ", ".join(SYMPTOM_LABELS[i] for i in core_ids) + ")"
+        labels = ", ".join(i18n.translated_symptom_label(i, SYMPTOM_LABELS[i], lang) for i in core_ids)
+        phrase = i18n.m("intro_with_symptoms", lang, symptoms=labels)
     else:
-        phrase = "Based on what you reported"
+        phrase = i18n.m("intro_without_symptoms", lang)
     if qualifier_ids:
-        phrase += " " + " and ".join(DURATION_PHRASES[i] for i in qualifier_ids)
-    return f"{phrase}, {condition_name} is one of your closest matches."
+        and_word = " y " if lang == "es" else " and "
+        phrase += " " + and_word.join(
+            i18n.translated_duration_phrase(i, DURATION_PHRASES[i], lang) for i in qualifier_ids
+        )
+    return phrase + i18n.m("intro_suffix", lang, condition=condition_name)
 
 
-def assess_urgency(all_selected, top_matches):
+def assess_urgency(all_selected, top_matches, age_group="", pregnant=False, lang="en"):
     """A simple, rule-based stand-in for the "Urgency Triage" module in our
     Milestone 2 design (there, a real text-classification model). Returns
     one of two non-emergency levels -- true emergencies are already routed
-    away by the red-flag check before this ever runs."""
+    away by the red-flag check before this ever runs.
+
+    The age_group/pregnant nudges below are our own simple, non-validated
+    rules of thumb (children can decline faster, so we bump mild-looking
+    cases to "see someone sooner"; UTIs in pregnancy are commonly treated
+    promptly even when mild) -- not clinical guidance reviewed by a
+    professional, and not a substitute for one. `top_matches[*]["name"]`
+    is matched against the English condition names regardless of `lang`,
+    since that comparison is internal and never shown to the user."""
     if "severe_symptoms" in all_selected:
-        return {
-            "level": "consultation_24",
-            "message": "Your symptoms sound severe or getting worse — consider seeing a doctor within 24 hours.",
-        }
-    if any(m["name"] in HIGH_URGENCY_CONDITIONS and m["score"] >= 40 for m in top_matches):
-        return {
-            "level": "consultation_24",
-            "message": "What you reported overlaps with a condition that often needs prompt treatment — consider seeing a doctor within 24 hours.",
-        }
-    if top_matches and top_matches[0]["score"] >= 70:
-        return {
-            "level": "consultation_24",
-            "message": "Your symptoms closely match a specific condition — consider seeing a doctor within 24 hours to confirm and start treatment.",
-        }
-    return {
-        "level": "self_care",
-        "message": "Self-care and monitoring at home is often appropriate for what you reported — but contact a doctor if symptoms worsen or don't improve.",
-    }
+        decision = {"level": "consultation_24", "message": i18n.m("urgency_severe", lang)}
+    elif any(match["name"] in HIGH_URGENCY_CONDITIONS and match["score"] >= 40 for match in top_matches):
+        decision = {"level": "consultation_24", "message": i18n.m("urgency_high_condition", lang)}
+    elif top_matches and top_matches[0]["score"] >= 70:
+        decision = {"level": "consultation_24", "message": i18n.m("urgency_strong_match", lang)}
+    else:
+        decision = {"level": "self_care", "message": i18n.m("urgency_self_care", lang)}
+
+    notes = []
+    if age_group == "child":
+        notes.append(i18n.m("note_child", lang))
+        if decision["level"] == "self_care":
+            decision = {"level": "consultation_24", "message": i18n.m("urgency_child_bump", lang)}
+    if pregnant:
+        notes.append(i18n.m("note_pregnant", lang))
+        if any(match["name"] in {"Urinary Tract Infection", "Kidney Infection"} for match in top_matches):
+            notes.append(i18n.m("note_pregnant_uti", lang))
+    decision["notes"] = notes
+    return decision
 
 
-@app.route("/")
-def index():
+def session_all_selected():
+    """(checkbox_selected, extracted, all_selected) computed from the
+    current session -- shared by the adaptive-question skip logic below
+    and the final scoring in result(), so both always agree on what's
+    been reported so far."""
+    answers = session.get("answers", {})
+    checkbox_selected = set()
+    for values in answers.values():
+        checkbox_selected.update(values)
+    extracted = set(session.get("extracted", []))
+    return checkbox_selected, extracted, checkbox_selected | extracted
+
+
+def is_category_relevant(category_options, all_selected):
+    """A simple, rule-based stand-in for adaptive questioning (not an ML
+    model): a question category is worth asking if either nothing has
+    been selected yet (we can't rule anything out) or at least one
+    condition that still overlaps with what's been selected so far also
+    has a symptom in this category -- otherwise answering it can't change
+    which conditions are still in the running, so we skip the page."""
+    if not all_selected:
+        return True
+    category_ids = {key for key, _ in category_options}
+    candidates = [info for info in CONDITIONS.values() if info["symptoms"] & all_selected]
+    if not candidates:
+        return True  # nothing has matched yet, so don't rule anything out
+    return any(info["symptoms"] & category_ids for info in candidates)
+
+
+def next_question_step(current_step, all_selected):
+    """The next step to show after `current_step` (0 means "before step
+    1", used right after the emergency check), skipping categories
+    `is_category_relevant` says can't change the outcome. Duration &
+    severity (the last step) is never skipped, since it affects the
+    urgency banner regardless of which conditions are still in play.
+    Returns None when there's nothing left to ask -- go to results."""
+    for step in range(current_step + 1, len(QUESTIONS) + 1):
+        if step == len(QUESTIONS) or is_category_relevant(QUESTIONS[step - 1]["options"], all_selected):
+            return step
+    return None
+
+
+def prev_question_step(current_step, all_selected):
+    """Mirror of next_question_step for the Back link. Step 1 (general
+    symptoms) is always a valid floor and is never skipped going
+    backward, so this only returns None when current_step is already 1,
+    meaning "go to the emergency-check page instead."""
+    for step in range(current_step - 1, 0, -1):
+        if step == 1 or is_category_relevant(QUESTIONS[step - 1]["options"], all_selected):
+            return step
+    return None
+
+
+def reset_session():
     session["answers"] = {}
     session["description"] = ""
     session["extracted"] = []
     session["red_flags"] = []
     session["emergency"] = False
+    session["age_group"] = ""
+    session["pregnant"] = False
+
+
+@app.route("/")
+def index():
+    """The landing/tutorial page -- explains the problem and how the tool
+    addresses it, and offers either a guided pre-filled example or the
+    real walkthrough. This is the entry point a first-time visitor (or a
+    grader) actually lands on; the functional flow itself starts at
+    /start."""
+    return render_template("intro.html")
+
+
+@app.route("/start")
+def start_checker():
+    """What "/" used to do directly: reset any previous answers and go
+    into the real red-flag check. Its own route now so the homepage can
+    be the tutorial instead."""
+    reset_session()
     return redirect(url_for("emergency_check"))
+
+
+@app.route("/example")
+def example():
+    """One-click demo: runs the real scoring/triage pipeline on a
+    realistic, pre-chosen symptom set and jumps straight to the result,
+    so a grader (or anyone) can see a full example without inventing
+    their own inputs or clicking through five question pages first."""
+    reset_session()
+    session["answers"] = {
+        "general": ["fever", "chills"],
+        "respiratory": ["cough"],
+        "pain_neuro": ["headache", "muscle_aches"],
+        "duration_severity": ["severe_symptoms"],
+    }
+    return redirect(url_for("result"))
 
 
 @app.route("/emergency-check", methods=["GET", "POST"])
@@ -95,14 +266,24 @@ def emergency_check():
         selected = [flag for flag in selected if flag != "none"]
         session["red_flags"] = selected
         session["emergency"] = bool(selected)
+
+        age_group = request.form.get("age_group", "")
+        session["age_group"] = age_group if age_group in ("child", "adult", "senior") else ""
+        session["pregnant"] = bool(request.form.get("pregnant"))
+
         if session["emergency"]:
             return redirect(url_for("result"))
-        return redirect(url_for("question", step=1))
+
+        _, _, all_selected = session_all_selected()
+        nxt = next_question_step(0, all_selected)
+        return redirect(url_for("result") if nxt is None else url_for("question", step=nxt))
 
     return render_template(
         "emergency_check.html",
-        red_flags=RED_FLAGS,
+        red_flags=i18n.translated_red_flags(session.get("lang", "en")),
         saved=session.get("red_flags", []),
+        saved_age_group=session.get("age_group", ""),
+        saved_pregnant=session.get("pregnant", False),
     )
 
 
@@ -129,36 +310,60 @@ def question(step):
             session["description"] = description
             session["extracted"] = sorted(nlp_lite.extract_symptoms(description))
 
-        if step == len(QUESTIONS):
-            return redirect(url_for("result"))
-        return redirect(url_for("question", step=step + 1))
+        _, _, all_selected = session_all_selected()
+        nxt = next_question_step(step, all_selected)
+        return redirect(url_for("result") if nxt is None else url_for("question", step=nxt))
 
+    _, _, all_selected = session_all_selected()
     saved = session.get("answers", {}).get(q["id"], [])
     return render_template(
         "question.html",
-        question=q,
+        question=i18n.translated_question(q, session.get("lang", "en")),
         step=step,
         total=len(QUESTIONS),
         saved=saved,
         description=session.get("description", "") if step == 1 else "",
+        back_step=prev_question_step(step, all_selected),
     )
+
+
+@app.route("/conditions")
+def conditions():
+    lang = session.get("lang", "en")
+    translated = []
+    for name, info in CONDITIONS.items():
+        display_name, description, seek_care = i18n.translated_condition(name, info, lang)
+        translated.append(
+            {
+                "display_name": display_name,
+                "description": description,
+                "seek_care": seek_care,
+                "mayo_url": info.get("mayo_url"),
+                "hopkins_url": info.get("hopkins_url"),
+            }
+        )
+    return render_template("conditions.html", conditions=translated)
 
 
 @app.route("/result")
 def result():
+    age_group = session.get("age_group", "")
+    pregnant = session.get("pregnant", False)
+    lang = session.get("lang", "en")
+
     if session.get("emergency"):
-        red_flag_labels = dict(RED_FLAGS)
+        red_flag_labels = dict(i18n.translated_red_flags(lang))
         reported = [red_flag_labels[i] for i in session.get("red_flags", []) if i in red_flag_labels]
-        return render_template("result.html", emergency=True, red_flags=reported)
+        return render_template(
+            "result.html",
+            emergency=True,
+            red_flags=reported,
+            age_group=age_group,
+            pregnant=pregnant,
+        )
 
-    answers = session.get("answers", {})
-    checkbox_selected = set()
-    for values in answers.values():
-        checkbox_selected.update(values)
-
-    extracted = set(session.get("extracted", []))
+    checkbox_selected, extracted, all_selected = session_all_selected()
     detected_only = extracted - checkbox_selected
-    all_selected = checkbox_selected | extracted
     description = session.get("description", "").strip()
 
     scored = []
@@ -186,18 +391,26 @@ def result():
             blended = dice
 
         matched_ids = sorted(intersection)
+        display_name, display_description, display_seek_care = i18n.translated_condition(name, info, lang)
         # Duration/severity ids are already folded into the intro sentence
         # as a qualifier phrase (see build_intro), so leave them out of
         # this list to avoid repeating the same thing twice on one card.
-        matched_symptom_labels = [SYMPTOM_LABELS[i] for i in matched_ids if i not in DURATION_PHRASES]
+        matched_symptom_labels = [
+            i18n.translated_symptom_label(i, SYMPTOM_LABELS[i], lang)
+            for i in matched_ids
+            if i not in DURATION_PHRASES
+        ]
+        if not matched_symptom_labels:
+            matched_symptom_labels = [i18n.translated_symptom_label(i, SYMPTOM_LABELS[i], lang) for i in matched_ids]
         scored.append(
             {
-                "name": name,
+                "name": name,  # English key, used for internal lookups (HIGH_URGENCY_CONDITIONS, etc.)
+                "display_name": display_name,
                 "score": round(blended * 100),
-                "matched": matched_symptom_labels or [SYMPTOM_LABELS[i] for i in matched_ids],
-                "intro": build_intro(matched_ids, name),
-                "description": info["description"],
-                "seek_care": info["seek_care"],
+                "matched": matched_symptom_labels,
+                "intro": build_intro(matched_ids, display_name, lang),
+                "description": display_description,
+                "seek_care": display_seek_care,
                 "mayo_url": info.get("mayo_url"),
                 "hopkins_url": info.get("hopkins_url"),
             }
@@ -211,13 +424,21 @@ def result():
     for match in top_matches:
         match["nih"] = nlm_client.lookup_condition(match["name"])
 
+    # Our own Milestone 1 problem statement called out that existing tools
+    # often give "overly confident answers" without communicating
+    # uncertainty -- so when even our best match is weak, say so plainly
+    # instead of presenting it with the same confidence as a strong match.
+    low_confidence = bool(top_matches) and top_matches[0]["score"] < LOW_CONFIDENCE_THRESHOLD
+
     return render_template(
         "result.html",
         emergency=False,
         matches=top_matches,
         has_selection=bool(all_selected),
-        triage=assess_urgency(all_selected, top_matches) if all_selected else None,
-        detected=sorted(SYMPTOM_LABELS[i] for i in detected_only),
+        triage=assess_urgency(all_selected, top_matches, age_group, pregnant, lang) if all_selected else None,
+        detected=sorted(i18n.translated_symptom_label(i, SYMPTOM_LABELS[i], lang) for i in detected_only),
+        low_confidence=low_confidence,
+        total_steps=len(QUESTIONS),
     )
 
 

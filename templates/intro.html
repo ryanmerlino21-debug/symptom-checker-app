@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block content %}
+  <img class="hero-illustration" src="{{ url_for('static', filename='illustrations/hero.svg') }}" alt="" aria-hidden="true">
+
+  <p class="subtitle">{{ t('intro_time_estimate') }}</p>
+
+  <h2>{{ t('intro_problem_heading') }}</h2>
+  <p>{{ t('intro_problem_text') }}</p>
+
+  <h2>{{ t('intro_solution_heading') }}</h2>
+  <p>{{ t('intro_solution_text') }}</p>
+
+  <h2>{{ t('intro_steps_heading') }}</h2>
+  <ol class="intro-steps">
+    <li>{{ t('intro_step_1') }}</li>
+    <li>{{ t('intro_step_2') }}</li>
+    <li>{{ t('intro_step_3') }}</li>
+  </ol>
+
+  <div class="intro-actions">
+    <a href="{{ url_for('example') }}" class="btn">{{ t('intro_example_btn') }}</a>
+    <a href="{{ url_for('start_checker') }}" class="btn btn-secondary">{{ t('intro_start_btn') }}</a>
+  </div>
+  <p class="intro-example-hint">{{ t('intro_example_hint') }}</p>
+
+  <div class="try-this">
+    <h3 class="col-heading">{{ t('intro_try_heading') }}</h3>
+    <ul>
+      <li>{{ t('intro_try_1') }}</li>
+      <li>{{ t('intro_try_2') }}</li>
+      <li>{{ t('intro_try_3') }}</li>
+      <li>{{ t('intro_try_4') }}</li>
+    </ul>
+  </div>
+{% endblock %}

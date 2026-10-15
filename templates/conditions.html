@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block content %}
+  <a class="back-link" href="{{ url_for('index') }}">
+    <svg class="icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M10.5 19.5L3 12M3 12L10.5 4.5M3 12H21" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    {{ t('back_link') }}
+  </a>
+
+  <h2>{{ t('conditions_heading') }}</h2>
+  <p class="subtitle">{{ t('conditions_subtitle').format(n=conditions|length) }}</p>
+
+  <div class="matches">
+    {% for c in conditions %}
+      <div class="match-card">
+        <h3>{{ c.display_name }}</h3>
+        <p>{{ c.description }}</p>
+        <p class="seek-care"><strong>{{ t('seek_care_label') }}</strong> {{ c.seek_care }}</p>
+        {% if c.mayo_url or c.hopkins_url %}
+          <p class="sources">
+            <strong>{{ t('learn_more_label') }}</strong>
+            {% if c.mayo_url %}<a href="{{ c.mayo_url }}" target="_blank" rel="noopener">{{ t('mayo_name') }}</a>{% endif %}
+            {% if c.mayo_url and c.hopkins_url %}&middot;{% endif %}
+            {% if c.hopkins_url %}<a href="{{ c.hopkins_url }}" target="_blank" rel="noopener">{{ t('hopkins_name') }}</a>{% endif %}
+          </p>
+        {% endif %}
+      </div>
+    {% endfor %}
+  </div>
+
+  <a href="{{ url_for('index') }}" class="btn">{{ t('start_checker_btn') }}</a>
+{% endblock %}
