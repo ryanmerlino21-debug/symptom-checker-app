@@ -30,6 +30,64 @@ def test_no_low_confidence_note_for_strong_match(client):
     assert b"low-confidence-note" not in resp.data
 
 
+def test_adaptive_flow_skips_irrelevant_categories(client):
+    # Selecting only painful_urination leaves UTI/Kidney Infection as the
+    # only candidates -- neither has a respiratory symptom, so step 2
+    # should be skipped straight to step 3 (digestive).
+    client.get("/")
+    client.post("/emergency-check", data={})
+    resp = client.post("/question/1", data={"symptoms": ["painful_urination"]})
+    assert "/question/3" in resp.headers["Location"]
+
+    # Going back from there should skip step 2 too, landing on step 1.
+    page = client.get("/question/3")
+    assert b'href="/question/1"' in page.data
+
+    # Neither UTI nor Kidney Infection has a pain/neuro symptom either,
+    # so submitting step 3 with nothing new should skip straight to the
+    # last step (5), not step 4.
+    resp = client.post("/question/3", data={})
+    assert "/question/5" in resp.headers["Location"]
+
+
+def test_adaptive_flow_asks_everything_when_nothing_selected_yet(client):
+    client.get("/")
+    client.post("/emergency-check", data={})
+    resp = client.post("/question/1", data={})
+    assert "/question/2" in resp.headers["Location"]
+
+
+def test_child_bumps_mild_case_to_consultation_24(client):
+    client.get("/")
+    client.post("/emergency-check", data={"age_group": "child"})
+    client.post("/question/1", data={"symptoms": ["runny_nose"]})
+    client.post("/question/2", data={"symptoms": ["cough"]})
+    client.post("/question/3", data={})
+    client.post("/question/4", data={})
+    client.post("/question/5", data={"symptoms": ["under_3_days"]})
+    resp = client.get("/result")
+    assert b"triage-consultation_24" in resp.data
+    assert b"this is for a child" in resp.data
+
+
+def test_pregnant_uti_shows_pregnancy_specific_note(client):
+    client.get("/")
+    client.post("/emergency-check", data={"pregnant": "yes"})
+    client.post("/question/1", data={"symptoms": ["painful_urination", "fever"]})
+    client.post("/question/3", data={})
+    client.post("/question/5", data={})
+    resp = client.get("/result")
+    assert b"currently pregnant" in resp.data
+    assert b"UTIs during pregnancy" in resp.data
+
+
+def test_emergency_result_mentions_child_and_pregnancy(client):
+    client.get("/")
+    client.post("/emergency-check", data={"red_flags": "chest_pain", "age_group": "child", "pregnant": "yes"})
+    resp = client.get("/result")
+    assert b"this is for a child and that you" in resp.data
+
+
 def test_conditions_page_lists_every_condition(client):
     from knowledge_base import CONDITIONS
 

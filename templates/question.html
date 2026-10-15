@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block content %}
-  <a class="back-link" href="{% if step > 1 %}{{ url_for('question', step=step-1) }}{% else %}{{ url_for('emergency_check') }}{% endif %}">
+  <a class="back-link" href="{% if back_step %}{{ url_for('question', step=back_step) }}{% else %}{{ url_for('emergency_check') }}{% endif %}">
     <svg class="icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
       <path d="M10.5 19.5L3 12M3 12L10.5 4.5M3 12H21" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
     </svg>

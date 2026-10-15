@@ -24,6 +24,29 @@
       </label>
     </div>
 
+    <div class="about-you">
+      <h3 class="col-heading">About you (optional)</h3>
+      <p class="col-subtitle">This helps us tailor the guidance you get -- skip it if you'd rather not say.</p>
+      <div class="options">
+        <label class="option">
+          <input type="radio" name="age_group" value="child" {% if saved_age_group == "child" %}checked{% endif %}>
+          This is for a child (under 12)
+        </label>
+        <label class="option">
+          <input type="radio" name="age_group" value="adult" {% if saved_age_group == "adult" %}checked{% endif %}>
+          Teen or adult (12-64)
+        </label>
+        <label class="option">
+          <input type="radio" name="age_group" value="senior" {% if saved_age_group == "senior" %}checked{% endif %}>
+          65 or older
+        </label>
+        <label class="option">
+          <input type="checkbox" name="pregnant" value="yes" {% if saved_pregnant %}checked{% endif %}>
+          Currently pregnant
+        </label>
+      </div>
+    </div>
+
     <button type="submit" class="btn">Continue</button>
   </form>
 

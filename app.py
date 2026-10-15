@@ -48,30 +48,120 @@ def build_intro(matched_ids, condition_name):
     return f"{phrase}, {condition_name} is one of your closest matches."
 
 
-def assess_urgency(all_selected, top_matches):
+def assess_urgency(all_selected, top_matches, age_group="", pregnant=False):
     """A simple, rule-based stand-in for the "Urgency Triage" module in our
     Milestone 2 design (there, a real text-classification model). Returns
     one of two non-emergency levels -- true emergencies are already routed
-    away by the red-flag check before this ever runs."""
+    away by the red-flag check before this ever runs.
+
+    The age_group/pregnant nudges below are our own simple, non-validated
+    rules of thumb (children can decline faster, so we bump mild-looking
+    cases to "see someone sooner"; UTIs in pregnancy are commonly treated
+    promptly even when mild) -- not clinical guidance reviewed by a
+    professional, and not a substitute for one."""
     if "severe_symptoms" in all_selected:
-        return {
+        decision = {
             "level": "consultation_24",
             "message": "Your symptoms sound severe or getting worse — consider seeing a doctor within 24 hours.",
         }
-    if any(m["name"] in HIGH_URGENCY_CONDITIONS and m["score"] >= 40 for m in top_matches):
-        return {
+    elif any(m["name"] in HIGH_URGENCY_CONDITIONS and m["score"] >= 40 for m in top_matches):
+        decision = {
             "level": "consultation_24",
             "message": "What you reported overlaps with a condition that often needs prompt treatment — consider seeing a doctor within 24 hours.",
         }
-    if top_matches and top_matches[0]["score"] >= 70:
-        return {
+    elif top_matches and top_matches[0]["score"] >= 70:
+        decision = {
             "level": "consultation_24",
             "message": "Your symptoms closely match a specific condition — consider seeing a doctor within 24 hours to confirm and start treatment.",
         }
-    return {
-        "level": "self_care",
-        "message": "Self-care and monitoring at home is often appropriate for what you reported — but contact a doctor if symptoms worsen or don't improve.",
-    }
+    else:
+        decision = {
+            "level": "self_care",
+            "message": "Self-care and monitoring at home is often appropriate for what you reported — but contact a doctor if symptoms worsen or don't improve.",
+        }
+
+    notes = []
+    if age_group == "child":
+        notes.append(
+            "You indicated this is for a child. Some guidance differs for "
+            "children -- trust clinical judgment over this tool, and seek "
+            "care sooner than suggested here if you're ever unsure, "
+            "especially for a fever in an infant under 3 months or any "
+            "trouble breathing."
+        )
+        if decision["level"] == "self_care":
+            decision = {
+                "level": "consultation_24",
+                "message": "Because this is for a child, we're suggesting a doctor visit within 24 hours even though the symptoms otherwise sound mild — children's conditions can change quickly.",
+            }
+    if pregnant:
+        notes.append(
+            "You indicated you're currently pregnant. Some conditions and "
+            "medications are evaluated differently during pregnancy, so "
+            "please mention this when you contact a healthcare provider."
+        )
+        if any(m["name"] in {"Urinary Tract Infection", "Kidney Infection"} for m in top_matches):
+            notes.append(
+                "UTIs during pregnancy are usually treated promptly even "
+                "when mild, since they're more likely to involve the "
+                "kidneys or lead to complications if untreated — consider "
+                "contacting a provider soon rather than waiting."
+            )
+    decision["notes"] = notes
+    return decision
+
+
+def session_all_selected():
+    """(checkbox_selected, extracted, all_selected) computed from the
+    current session -- shared by the adaptive-question skip logic below
+    and the final scoring in result(), so both always agree on what's
+    been reported so far."""
+    answers = session.get("answers", {})
+    checkbox_selected = set()
+    for values in answers.values():
+        checkbox_selected.update(values)
+    extracted = set(session.get("extracted", []))
+    return checkbox_selected, extracted, checkbox_selected | extracted
+
+
+def is_category_relevant(category_options, all_selected):
+    """A simple, rule-based stand-in for adaptive questioning (not an ML
+    model): a question category is worth asking if either nothing has
+    been selected yet (we can't rule anything out) or at least one
+    condition that still overlaps with what's been selected so far also
+    has a symptom in this category -- otherwise answering it can't change
+    which conditions are still in the running, so we skip the page."""
+    if not all_selected:
+        return True
+    category_ids = {key for key, _ in category_options}
+    candidates = [info for info in CONDITIONS.values() if info["symptoms"] & all_selected]
+    if not candidates:
+        return True  # nothing has matched yet, so don't rule anything out
+    return any(info["symptoms"] & category_ids for info in candidates)
+
+
+def next_question_step(current_step, all_selected):
+    """The next step to show after `current_step` (0 means "before step
+    1", used right after the emergency check), skipping categories
+    `is_category_relevant` says can't change the outcome. Duration &
+    severity (the last step) is never skipped, since it affects the
+    urgency banner regardless of which conditions are still in play.
+    Returns None when there's nothing left to ask -- go to results."""
+    for step in range(current_step + 1, len(QUESTIONS) + 1):
+        if step == len(QUESTIONS) or is_category_relevant(QUESTIONS[step - 1]["options"], all_selected):
+            return step
+    return None
+
+
+def prev_question_step(current_step, all_selected):
+    """Mirror of next_question_step for the Back link. Step 1 (general
+    symptoms) is always a valid floor and is never skipped going
+    backward, so this only returns None when current_step is already 1,
+    meaning "go to the emergency-check page instead."""
+    for step in range(current_step - 1, 0, -1):
+        if step == 1 or is_category_relevant(QUESTIONS[step - 1]["options"], all_selected):
+            return step
+    return None
 
 
 @app.route("/")
@@ -81,6 +171,8 @@ def index():
     session["extracted"] = []
     session["red_flags"] = []
     session["emergency"] = False
+    session["age_group"] = ""
+    session["pregnant"] = False
     return redirect(url_for("emergency_check"))
 
 
@@ -97,14 +189,24 @@ def emergency_check():
         selected = [flag for flag in selected if flag != "none"]
         session["red_flags"] = selected
         session["emergency"] = bool(selected)
+
+        age_group = request.form.get("age_group", "")
+        session["age_group"] = age_group if age_group in ("child", "adult", "senior") else ""
+        session["pregnant"] = bool(request.form.get("pregnant"))
+
         if session["emergency"]:
             return redirect(url_for("result"))
-        return redirect(url_for("question", step=1))
+
+        _, _, all_selected = session_all_selected()
+        nxt = next_question_step(0, all_selected)
+        return redirect(url_for("result") if nxt is None else url_for("question", step=nxt))
 
     return render_template(
         "emergency_check.html",
         red_flags=RED_FLAGS,
         saved=session.get("red_flags", []),
+        saved_age_group=session.get("age_group", ""),
+        saved_pregnant=session.get("pregnant", False),
     )
 
 
@@ -131,10 +233,11 @@ def question(step):
             session["description"] = description
             session["extracted"] = sorted(nlp_lite.extract_symptoms(description))
 
-        if step == len(QUESTIONS):
-            return redirect(url_for("result"))
-        return redirect(url_for("question", step=step + 1))
+        _, _, all_selected = session_all_selected()
+        nxt = next_question_step(step, all_selected)
+        return redirect(url_for("result") if nxt is None else url_for("question", step=nxt))
 
+    _, _, all_selected = session_all_selected()
     saved = session.get("answers", {}).get(q["id"], [])
     return render_template(
         "question.html",
@@ -143,6 +246,7 @@ def question(step):
         total=len(QUESTIONS),
         saved=saved,
         description=session.get("description", "") if step == 1 else "",
+        back_step=prev_question_step(step, all_selected),
     )
 
 
@@ -153,19 +257,22 @@ def conditions():
 
 @app.route("/result")
 def result():
+    age_group = session.get("age_group", "")
+    pregnant = session.get("pregnant", False)
+
     if session.get("emergency"):
         red_flag_labels = dict(RED_FLAGS)
         reported = [red_flag_labels[i] for i in session.get("red_flags", []) if i in red_flag_labels]
-        return render_template("result.html", emergency=True, red_flags=reported)
+        return render_template(
+            "result.html",
+            emergency=True,
+            red_flags=reported,
+            age_group=age_group,
+            pregnant=pregnant,
+        )
 
-    answers = session.get("answers", {})
-    checkbox_selected = set()
-    for values in answers.values():
-        checkbox_selected.update(values)
-
-    extracted = set(session.get("extracted", []))
+    checkbox_selected, extracted, all_selected = session_all_selected()
     detected_only = extracted - checkbox_selected
-    all_selected = checkbox_selected | extracted
     description = session.get("description", "").strip()
 
     scored = []
@@ -229,7 +336,7 @@ def result():
         emergency=False,
         matches=top_matches,
         has_selection=bool(all_selected),
-        triage=assess_urgency(all_selected, top_matches) if all_selected else None,
+        triage=assess_urgency(all_selected, top_matches, age_group, pregnant) if all_selected else None,
         detected=sorted(SYMPTOM_LABELS[i] for i in detected_only),
         low_confidence=low_confidence,
     )

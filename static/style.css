@@ -194,6 +194,29 @@ body {
   font-size: 0.9rem;
 }
 
+.triage-note {
+  margin: 0.5rem 0 0;
+  font-size: 0.85rem;
+  font-weight: 400;
+}
+
+.about-you {
+  margin-top: 1.5rem;
+  padding-top: 1.2rem;
+  border-top: 1px solid #e5e7eb;
+}
+
+.col-heading {
+  margin: 0 0 0.3rem;
+  font-size: 1.05rem;
+}
+
+.col-subtitle {
+  color: #6b7280;
+  font-size: 0.85rem;
+  margin: 0 0 0.8rem;
+}
+
 .low-confidence-note {
   background: #fef3c7;
   border: 1px solid #fcd34d;

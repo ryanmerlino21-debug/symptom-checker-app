@@ -7,13 +7,27 @@
       </svg>
       <strong>Based on what you reported ({{ red_flags | join(', ') }}), please call 911 or go to the nearest emergency room now.</strong>
       <p>This tool doesn't screen for serious emergencies beyond this point, so we're not showing a list of possible conditions here.</p>
+      {% if age_group == "child" or pregnant %}
+        <p>
+          Mention to the 911 operator or ER staff that
+          {% if age_group == "child" and pregnant %}this is for a child and that you're currently pregnant.
+          {% elif age_group == "child" %}this is for a child.
+          {% else %}you're currently pregnant.
+          {% endif %}
+        </p>
+      {% endif %}
     </div>
     <a href="{{ url_for('index') }}" class="btn">Start over</a>
   {% else %}
     <h2>Possible conditions</h2>
 
     {% if triage %}
-      <div class="triage-banner triage-{{ triage.level }}">{{ triage.message }}</div>
+      <div class="triage-banner triage-{{ triage.level }}">
+        {{ triage.message }}
+        {% for note in triage.notes %}
+          <p class="triage-note">{{ note }}</p>
+        {% endfor %}
+      </div>
     {% endif %}
 
     {% if detected %}
