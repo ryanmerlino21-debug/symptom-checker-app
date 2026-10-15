@@ -1,0 +1,13 @@
+# Deploys this app on Render (render.com) as a free web service.
+# On render.com: New -> Blueprint -> connect this repo -> Render reads
+# this file automatically. See the "Deploying" section of README.md.
+services:
+  - type: web
+    name: symptom-checker-app
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements-prod.txt
+    startCommand: gunicorn app:app --bind 0.0.0.0:$PORT
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true

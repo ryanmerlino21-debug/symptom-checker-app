@@ -68,6 +68,21 @@ After editing Python files or templates, stop the app and run it again, then ref
 - `templates/`, `static/`: HTML pages and styles
 - `run.sh`: one-command launcher for macOS/Linux
 - `tests/`: automated tests (see below)
+- `Procfile`, `render.yaml`, `requirements-prod.txt`: deployment config (see "Deploying" below) -- not needed for local development
+
+## Deploying
+
+Right now the app only runs on `localhost`, so sharing it with your professor or classmates means they'd have to clone and run it themselves. `render.yaml` and `Procfile` are set up so you can deploy a real, public URL on [Render](https://render.com)'s free tier in a few minutes:
+
+1. Create a free Render account (GitHub login works) and connect this repo.
+2. In the Render dashboard: **New → Blueprint**, pick this repo. Render reads `render.yaml` automatically and sets everything up (it also generates a random `SECRET_KEY` for you -- see the note below).
+3. Click **Apply**. The first deploy takes a few minutes; after that you get a public `https://*.onrender.com` URL.
+
+This is prep only -- actually creating the Render account and clicking deploy needs to be done by a human with access to one, not something that can be scripted from here.
+
+**Free tier note:** Render's free web services spin down after periods of inactivity and take a few seconds to wake back up on the next request. Fine for a demo; not something you'd want for a tool people rely on moment-to-moment.
+
+**About `SECRET_KEY`:** `app.py` falls back to a placeholder (`"dev-secret-key-change-me"`) when the `SECRET_KEY` environment variable isn't set -- fine for local development, but it's what Flask uses to cryptographically sign session cookies, so a public deployment needs a real, random one. `render.yaml`'s `generateValue: true` makes Render generate one automatically; if you deploy somewhere else, set `SECRET_KEY` to a long random string yourself and never commit it.
 
 ## Running tests
 
