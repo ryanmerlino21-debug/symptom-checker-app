@@ -11,7 +11,8 @@
   <p class="subtitle">{{ t('before_we_begin_subtitle') }}</p>
 
   <form method="post">
-    <div class="options options-redflag" id="redflag-options">
+    <fieldset class="options options-redflag" id="redflag-options" data-none-group="manual">
+      <legend class="sr-only">{{ t('before_we_begin_heading') }}</legend>
       {% for key, label in red_flags %}
         <label class="option option-redflag">
           <input type="checkbox" name="red_flags" value="{{ key }}" {% if key in saved %}checked{% endif %}>
@@ -19,15 +20,16 @@
         </label>
       {% endfor %}
       <label class="option option-none">
-        <input type="checkbox" name="red_flags" value="none" id="none-option">
+        <input type="checkbox" name="red_flags" value="none" data-none-option>
         {{ t('none_redflag') }}
       </label>
-    </div>
+    </fieldset>
 
     <div class="about-you">
       <h3 class="col-heading">{{ t('about_you_heading') }}</h3>
       <p class="col-subtitle">{{ t('about_you_subtitle') }}</p>
-      <div class="options">
+      <fieldset class="options">
+        <legend class="sr-only">{{ t('about_you_heading') }}</legend>
         <label class="option">
           <input type="radio" name="age_group" value="child" {% if saved_age_group == "child" %}checked{% endif %}>
           {{ t('age_child') }}
@@ -44,33 +46,9 @@
           <input type="checkbox" name="pregnant" value="yes" {% if saved_pregnant %}checked{% endif %}>
           {{ t('pregnant_label') }}
         </label>
-      </div>
+      </fieldset>
     </div>
 
     <button type="submit" class="btn">{{ t('continue_btn') }}</button>
   </form>
-
-  <script>
-    (function () {
-      var group = document.getElementById("redflag-options");
-      var none = document.getElementById("none-option");
-      var others = group.querySelectorAll('input[type="checkbox"]:not(#none-option)');
-
-      // Unlike the plain symptom pages, this page has the "About you"
-      // section below the red-flag list -- auto-submitting here would
-      // skip past it before the user can fill it in, so checking "none"
-      // just clears the other red-flag boxes and waits for Continue.
-      none.addEventListener("change", function () {
-        if (none.checked) {
-          others.forEach(function (box) { box.checked = false; });
-        }
-      });
-
-      others.forEach(function (box) {
-        box.addEventListener("change", function () {
-          if (box.checked) none.checked = false;
-        });
-      });
-    })();
-  </script>
 {% endblock %}

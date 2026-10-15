@@ -31,6 +31,57 @@ def set_lang(code):
         session["lang"] = code
     return redirect(request.referrer or url_for("index"))
 
+
+@app.after_request
+def set_security_headers(response):
+    """Baseline hardening headers. The CSP only allows same-origin
+    scripts/styles/images (no 'unsafe-inline') -- the two previously-
+    inline <script> blocks and the print button's onclick were moved
+    into static/js/app.js specifically so this could be strict. This
+    matters now that the app has a real path to a public Render URL,
+    not just localhost."""
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    response.headers["Permissions-Policy"] = "geolocation=(), microphone=(), camera=()"
+    response.headers["Content-Security-Policy"] = (
+        "default-src 'self'; "
+        "script-src 'self'; "
+        "style-src 'self'; "
+        "img-src 'self'; "
+        "frame-ancestors 'none'; "
+        "base-uri 'self'; "
+        "form-action 'self'"
+    )
+    return response
+
+
+@app.errorhandler(404)
+def handle_404(error):
+    lang = session.get("lang", "en")
+    return (
+        render_template(
+            "error.html",
+            heading=i18n.t("error_404_heading", lang),
+            text=i18n.t("error_404_text", lang),
+        ),
+        404,
+    )
+
+
+@app.errorhandler(500)
+def handle_500(error):
+    lang = session.get("lang", "en")
+    return (
+        render_template(
+            "error.html",
+            heading=i18n.t("error_500_heading", lang),
+            text=i18n.t("error_500_text", lang),
+        ),
+        500,
+    )
+
+
 # Short phrases appended to a condition's matched-symptom list when the
 # duration/severity checkboxes are part of the match, since their labels
 # read as full sentences rather than short noun phrases (see build_intro).

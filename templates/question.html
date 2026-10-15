@@ -19,7 +19,8 @@
       <p class="field-hint">{{ t('description_hint') }}</p>
     {% endif %}
 
-    <div class="options" id="symptom-options">
+    <fieldset class="options" id="symptom-options" data-none-group="auto">
+      <legend class="sr-only">{{ question.title }}</legend>
       {% for key, label in question.options %}
         <label class="option">
           <input type="checkbox" name="symptoms" value="{{ key }}"
@@ -28,34 +29,13 @@
         </label>
       {% endfor %}
       <label class="option option-none">
-        <input type="checkbox" name="symptoms" value="none" id="none-option">
+        <input type="checkbox" name="symptoms" value="none" data-none-option>
         {{ t('none_symptom') }}
       </label>
-    </div>
+    </fieldset>
 
     <button type="submit" class="btn">
       {% if step == total %}{{ t('see_results_btn') }}{% else %}{{ t('next_btn') }}{% endif %}
     </button>
   </form>
-
-  <script>
-    (function () {
-      var group = document.getElementById("symptom-options");
-      var none = document.getElementById("none-option");
-      var others = group.querySelectorAll('input[type="checkbox"]:not(#none-option)');
-
-      none.addEventListener("change", function () {
-        if (none.checked) {
-          others.forEach(function (box) { box.checked = false; });
-          none.closest("form").submit();
-        }
-      });
-
-      others.forEach(function (box) {
-        box.addEventListener("change", function () {
-          if (box.checked) none.checked = false;
-        });
-      });
-    })();
-  </script>
 {% endblock %}

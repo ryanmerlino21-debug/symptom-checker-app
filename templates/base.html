@@ -4,16 +4,19 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{{ t('site_title') }}</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <!-- Icons in this app are from Heroicons (MIT License, Tailwind Labs),
      https://github.com/tailwindlabs/heroicons -->
 
 <body>
+  <a class="skip-link" href="#main-content">{{ t('skip_to_content') }}</a>
+
   <header class="site-header">
     <div class="lang-toggle">
-      <a href="{{ url_for('set_lang', code='en') }}" class="{{ 'active' if lang == 'en' }}">EN</a>
-      <a href="{{ url_for('set_lang', code='es') }}" class="{{ 'active' if lang == 'es' }}">ES</a>
+      <a href="{{ url_for('set_lang', code='en') }}" class="{{ 'active' if lang == 'en' }}" aria-label="{{ t('switch_to_english') }}">EN</a>
+      <a href="{{ url_for('set_lang', code='es') }}" class="{{ 'active' if lang == 'es' }}" aria-label="{{ t('switch_to_spanish') }}">ES</a>
     </div>
     <h1>
       <svg class="icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -28,7 +31,7 @@
     {{ t('emergency_banner') }}
   </div>
 
-  <main class="container">
+  <main class="container" id="main-content">
     {% block content %}{% endblock %}
   </main>
 
@@ -36,5 +39,7 @@
     <p><a href="{{ url_for('conditions') }}">{{ t('browse_conditions_link') }}</a></p>
     <strong>{{ t('disclaimer_label') }}</strong> {{ t('disclaimer_text') }}
   </footer>
+
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
 </body>
 </html>

@@ -100,6 +100,15 @@ The tests cover the scoring logic, the free-text keyword matcher, the adaptive q
 
 The final design takes free-text answers and runs four AI modules: symptom information extraction (Named Entity Recognition), reference retrieval (Sentence Similarity), urgency triage (Text Classification), and personalized explanation writing (Text-to-Text Generation).
 
+## Security & accessibility
+
+A few things worth knowing if you're changing templates:
+
+- **Content-Security-Policy** (set in `app.py`'s `after_request` hook) only allows same-origin scripts and styles, with no `'unsafe-inline'`. All JS lives in `static/js/app.js` and is loaded via `<script src>` -- an inline `<script>` block or an `onclick=`/`onchange=` attribute will be silently blocked by the browser (no visible error), so don't add one. `tests/test_app.py` has a regression test that fails if one creeps back in.
+- Other security headers (`X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`) are also set there.
+- Custom branded 404/500 pages (`templates/error.html`) replace Flask's bare default ones, in both languages.
+- A skip-to-content link, `<fieldset>`/`<legend>` grouping on every checkbox/radio group, and `role="alert"` on the emergency banner are there for screen readers. Text colors were checked against their backgrounds for WCAG AA contrast (4.5:1) -- if you add a new color pairing, check it too (e.g. with a tool like [WebAIM's contrast checker](https://webaim.org/resources/contrastchecker/)).
+
 ## Secrets
 
 Never commit API keys. If one is added later, keep it in a local `.env` file (already in `.gitignore`) and read it from the environment.

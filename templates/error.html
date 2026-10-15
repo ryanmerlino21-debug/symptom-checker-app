@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block content %}
+  <h2>{{ heading }}</h2>
+  <p class="subtitle">{{ text }}</p>
+  <a href="{{ url_for('index') }}" class="btn">{{ t('go_home_btn') }}</a>
+{% endblock %}

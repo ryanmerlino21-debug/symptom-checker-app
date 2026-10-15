@@ -279,3 +279,31 @@ def test_real_red_flag_wins_if_submitted_alongside_none(client):
 
     result = client.get("/result")
     assert b"call 911" in result.data.lower()
+
+
+def test_404_shows_branded_error_page(client):
+    resp = client.get("/this-route-does-not-exist")
+    assert resp.status_code == 404
+    assert b"Page not found" in resp.data
+    assert b"Symptom Checker" in resp.data  # the site header, not Flask's default page
+
+
+def test_security_headers_present_on_every_response(client):
+    resp = client.get("/")
+    assert resp.headers.get("X-Content-Type-Options") == "nosniff"
+    assert resp.headers.get("X-Frame-Options") == "DENY"
+    assert "default-src 'self'" in resp.headers.get("Content-Security-Policy", "")
+    assert "'unsafe-inline'" not in resp.headers.get("Content-Security-Policy", "")
+
+
+def test_no_inline_scripts_or_handlers_anywhere(client):
+    # Regression guard for the CSP above: if an inline <script> or
+    # onclick/onchange ever creeps back in, it would be silently blocked
+    # by the browser (no visible error), so catch it here instead.
+    client.get("/")
+    client.post("/emergency-check", data={})
+    for path in ("/emergency-check", "/question/1", "/conditions"):
+        page = client.get(path).data.decode()
+        assert "<script>" not in page
+        assert "onclick=" not in page
+        assert "onchange=" not in page
