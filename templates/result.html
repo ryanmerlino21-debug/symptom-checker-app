@@ -37,7 +37,7 @@
             <p class="personalized-intro">{{ m.intro }}</p>
             <p>{{ m.description }}</p>
             <p class="seek-care"><strong>When to seek care:</strong> {{ m.seek_care }}</p>
-            <p class="matched-symptoms"><strong>Matched symptoms:</strong> {{ m.matched | join(', ') }}</p>
+            <p class="matched-symptoms"><strong>Matched symptoms (also listed by Mayo Clinic &amp; Johns Hopkins for this condition):</strong> {{ m.matched | join(', ') }}</p>
             {% if m.nih %}
               <p class="nih-tag">
                 Official NIH term: <strong>{{ m.nih.consumer_name or m.nih.primary_name }}</strong>

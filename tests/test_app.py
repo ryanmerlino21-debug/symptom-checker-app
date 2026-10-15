@@ -101,6 +101,31 @@ def test_none_of_the_above_on_emergency_check_continues_to_questions(client):
     assert "/question/1" in resp.headers["Location"]
 
 
+def test_painful_urination_matches_uti(client):
+    client.get("/")
+    client.post("/emergency-check", data={})
+    client.post("/question/1", data={"symptoms": ["fever", "painful_urination"]})
+    client.post("/question/2", data={})
+    client.post("/question/3", data={"symptoms": ["abdominal_pain"]})
+    client.post("/question/4", data={})
+    client.post("/question/5", data={"symptoms": ["recurring"]})
+    resp = client.get("/result")
+    assert resp.status_code == 200
+    assert b"Urinary Tract Infection" in resp.data
+
+
+def test_matched_symptoms_cite_mayo_and_hopkins(client):
+    client.get("/")
+    client.post("/emergency-check", data={})
+    client.post("/question/1", data={"symptoms": ["fever", "chills"]})
+    client.post("/question/2", data={"symptoms": ["cough"]})
+    client.post("/question/3", data={})
+    client.post("/question/4", data={"symptoms": ["headache", "muscle_aches"]})
+    client.post("/question/5", data={"symptoms": ["severe_symptoms"]})
+    resp = client.get("/result")
+    assert b"also listed by Mayo Clinic" in resp.data
+
+
 def test_real_red_flag_wins_if_submitted_alongside_none(client):
     # Same safety-first precedence as above, but here it really matters:
     # a false "all clear" on the emergency check is the one mistake this
