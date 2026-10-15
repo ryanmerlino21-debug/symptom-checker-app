@@ -13,6 +13,19 @@
 # name (e.g. Mayo's gastroenteritis article lives under "first aid", and
 # the closest Johns Hopkins page for Kidney Infection is their general
 # urinary tract infections article, which covers it directly).
+#
+# Every condition's "symptoms" set was individually checked against what
+# Mayo Clinic and/or Johns Hopkins actually list for that condition (not
+# just plausible-sounding guesses), so a match on the results page reflects
+# a real overlap with those two sources, not just our own assumptions. Two
+# links we'd originally included didn't hold up under that check and were
+# removed: fatigue for Tension Headache (Johns Hopkins lists fatigue as a
+# *trigger* of tension headaches, not a symptom of having one) and
+# sensitivity to light for Seasonal Allergies (Mayo's actual eye symptoms
+# are itching/redness/tearing, not photophobia). We also added "Pain or
+# burning when urinating" as a checkbox, since it's the single symptom
+# both Mayo and Johns Hopkins list first for UTI and Kidney Infection, and
+# the app previously had no way to capture it at all.
 
 QUESTIONS = [
     {
@@ -25,6 +38,7 @@ QUESTIONS = [
             ("fatigue", "Fatigue / low energy"),
             ("night_sweats", "Night sweats"),
             ("weight_loss", "Unexplained weight loss"),
+            ("painful_urination", "Pain or burning when urinating"),
         ],
     },
     {
@@ -172,6 +186,12 @@ SYMPTOM_SYNONYMS = {
     "sensitive to light": "sensitivity_to_light",
     "light hurts my eyes": "sensitivity_to_light",
     "bright light bothers": "sensitivity_to_light",
+    "burning when i pee": "painful_urination",
+    "burns when i pee": "painful_urination",
+    "painful urination": "painful_urination",
+    "pain when urinating": "painful_urination",
+    "pain when i pee": "painful_urination",
+    "hurts to pee": "painful_urination",
 }
 
 CONDITIONS = {
@@ -216,7 +236,7 @@ CONDITIONS = {
         "hopkins_url": "https://www.hopkinsmedicine.org/health/conditions-and-diseases/headache/migraine-headaches",
     },
     "Tension Headache": {
-        "symptoms": {"headache", "muscle_aches", "recurring", "fatigue"},
+        "symptoms": {"headache", "muscle_aches", "recurring"},
         "description": (
             "The most common type of headache: mild to moderate dull pain, "
             "often described as a tight band around the head, usually "
@@ -248,7 +268,7 @@ CONDITIONS = {
         "hopkins_url": "https://www.hopkinsmedicine.org/health/conditions-and-diseases/strep-throat",
     },
     "Seasonal Allergies": {
-        "symptoms": {"runny_nose", "sensitivity_to_light", "fatigue", "recurring", "cough"},
+        "symptoms": {"runny_nose", "fatigue", "recurring", "cough"},
         "description": (
             "An immune reaction to environmental allergens like pollen, "
             "causing nasal and eye symptoms."
@@ -290,7 +310,7 @@ CONDITIONS = {
         "hopkins_url": "https://www.hopkinsmedicine.org/health/conditions-and-diseases/pneumonia",
     },
     "Urinary Tract Infection": {
-        "symptoms": {"abdominal_pain", "fever", "fatigue", "recurring"},
+        "symptoms": {"abdominal_pain", "fever", "painful_urination", "recurring"},
         "description": (
             "A bacterial infection anywhere in the urinary system, commonly "
             "causing pain and urinary symptoms."
@@ -300,7 +320,7 @@ CONDITIONS = {
         "hopkins_url": "https://www.hopkinsmedicine.org/health/conditions-and-diseases/urinary-tract-infections",
     },
     "Kidney Infection": {
-        "symptoms": {"fever", "chills", "abdominal_pain", "nausea", "vomiting", "severe_symptoms"},
+        "symptoms": {"fever", "chills", "abdominal_pain", "nausea", "vomiting", "severe_symptoms", "painful_urination"},
         "description": (
             "A urinary tract infection that has spread to one or both "
             "kidneys, often causing fever, chills, nausea, and back or "

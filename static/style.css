@@ -213,9 +213,28 @@ body {
   color: #92400e;
 }
 
-.matched-symptoms {
+.evidence-box {
+  background: #ecfdf5;
+  border: 1px solid #6ee7b7;
+  border-left: 4px solid #059669;
+  border-radius: 8px;
+  padding: 0.7rem 0.9rem;
+  margin: 0.8rem 0;
+}
+
+.evidence-header {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: #065f46;
+  font-weight: 700;
   font-size: 0.85rem;
-  color: #6b7280;
+}
+
+.evidence-symptoms {
+  margin: 0.3rem 0 0;
+  color: #1f2937;
+  font-size: 0.9rem;
 }
 
 .nih-tag {
