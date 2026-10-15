@@ -56,10 +56,13 @@
       var none = document.getElementById("none-option");
       var others = group.querySelectorAll('input[type="checkbox"]:not(#none-option)');
 
+      // Unlike the plain symptom pages, this page has the "About you"
+      // section below the red-flag list -- auto-submitting here would
+      // skip past it before the user can fill it in, so checking "none"
+      // just clears the other red-flag boxes and waits for Continue.
       none.addEventListener("change", function () {
         if (none.checked) {
           others.forEach(function (box) { box.checked = false; });
-          none.closest("form").submit();
         }
       });
 
