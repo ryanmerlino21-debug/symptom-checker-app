@@ -194,6 +194,15 @@ body {
   font-size: 0.9rem;
 }
 
+.low-confidence-note {
+  background: #fef3c7;
+  border: 1px solid #fcd34d;
+  color: #92400e;
+  border-radius: 8px;
+  padding: 0.6rem 0.9rem;
+  font-size: 0.9rem;
+}
+
 .match-header {
   display: flex;
   justify-content: space-between;
@@ -319,6 +328,11 @@ body {
   padding: 1rem;
   font-size: 0.8rem;
   color: #6b7280;
+}
+
+.disclaimer a {
+  color: #0f766e;
+  font-weight: 600;
 }
 
 .hero-illustration {

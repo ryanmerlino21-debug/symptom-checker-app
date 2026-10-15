@@ -4,6 +4,41 @@ def test_index_redirects_to_emergency_check(client):
     assert "/emergency-check" in resp.headers["Location"]
 
 
+def test_low_confidence_note_shown_for_weak_match(client):
+    client.get("/")
+    client.post("/emergency-check", data={})
+    # "dizziness" alone only overlaps with Migraine's 5-symptom set, for a
+    # Dice score of 2*1/(1+5) = 33% -- below the confidence threshold.
+    client.post("/question/1", data={})
+    for step in range(2, 4):
+        client.post(f"/question/{step}", data={})
+    client.post("/question/4", data={"symptoms": ["dizziness"]})
+    client.post("/question/5", data={})
+    resp = client.get("/result")
+    assert b"low-confidence-note" in resp.data
+
+
+def test_no_low_confidence_note_for_strong_match(client):
+    client.get("/")
+    client.post("/emergency-check", data={})
+    client.post("/question/1", data={"symptoms": ["fever", "chills"]})
+    client.post("/question/2", data={"symptoms": ["cough"]})
+    client.post("/question/3", data={})
+    client.post("/question/4", data={"symptoms": ["headache", "muscle_aches"]})
+    client.post("/question/5", data={"symptoms": ["severe_symptoms"]})
+    resp = client.get("/result")
+    assert b"low-confidence-note" not in resp.data
+
+
+def test_conditions_page_lists_every_condition(client):
+    from knowledge_base import CONDITIONS
+
+    resp = client.get("/conditions")
+    assert resp.status_code == 200
+    for name in CONDITIONS:
+        assert name.encode() in resp.data
+
+
 def test_red_flag_skips_straight_to_emergency_result(client):
     client.get("/")
     resp = client.post("/emergency-check", data={"red_flags": "chest_pain"})

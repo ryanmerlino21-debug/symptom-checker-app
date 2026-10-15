@@ -20,6 +20,10 @@
       <p class="detected-note">From your description, we also picked up on: {{ detected | join(', ') }}.</p>
     {% endif %}
 
+    {% if low_confidence %}
+      <p class="low-confidence-note">None of the matches below are a strong fit for what you selected &mdash; take the percentages as a rough starting point, not a confident answer. A healthcare provider can interpret overlapping or ambiguous symptoms far better than this tool can.</p>
+    {% endif %}
+
     {% if not has_selection %}
       <p>You didn't select any symptoms, so no conditions could be matched.</p>
     {% elif not matches %}

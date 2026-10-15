@@ -18,6 +18,8 @@ app.secret_key = os.environ.get("SECRET_KEY", "dev-secret-key-change-me")
 # Short phrases appended to a condition's matched-symptom list when the
 # duration/severity checkboxes are part of the match, since their labels
 # read as full sentences rather than short noun phrases (see build_intro).
+LOW_CONFIDENCE_THRESHOLD = 35  # match score (0-100) below which we say so explicitly
+
 DURATION_PHRASES = {
     "under_3_days": "that started in the last few days",
     "3_to_7_days": "that have lasted 3 to 7 days",
@@ -144,6 +146,11 @@ def question(step):
     )
 
 
+@app.route("/conditions")
+def conditions():
+    return render_template("conditions.html", conditions=CONDITIONS.items())
+
+
 @app.route("/result")
 def result():
     if session.get("emergency"):
@@ -211,6 +218,12 @@ def result():
     for match in top_matches:
         match["nih"] = nlm_client.lookup_condition(match["name"])
 
+    # Our own Milestone 1 problem statement called out that existing tools
+    # often give "overly confident answers" without communicating
+    # uncertainty -- so when even our best match is weak, say so plainly
+    # instead of presenting it with the same confidence as a strong match.
+    low_confidence = bool(top_matches) and top_matches[0]["score"] < LOW_CONFIDENCE_THRESHOLD
+
     return render_template(
         "result.html",
         emergency=False,
@@ -218,6 +231,7 @@ def result():
         has_selection=bool(all_selected),
         triage=assess_urgency(all_selected, top_matches) if all_selected else None,
         detected=sorted(SYMPTOM_LABELS[i] for i in detected_only),
+        low_confidence=low_confidence,
     )
 
 

@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block content %}
+  <a class="back-link" href="{{ url_for('index') }}">
+    <svg class="icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M10.5 19.5L3 12M3 12L10.5 4.5M3 12H21" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    Back
+  </a>
+
+  <h2>All conditions in this tool</h2>
+  <p class="subtitle">This tool checks your symptoms against {{ conditions|length }} common conditions, each sourced from Mayo Clinic and Johns Hopkins Medicine. Browse them here any time -- you don't need to run the symptom checker to look one up.</p>
+
+  <div class="matches">
+    {% for name, info in conditions %}
+      <div class="match-card">
+        <h3>{{ name }}</h3>
+        <p>{{ info.description }}</p>
+        <p class="seek-care"><strong>When to seek care:</strong> {{ info.seek_care }}</p>
+        {% if info.mayo_url or info.hopkins_url %}
+          <p class="sources">
+            <strong>Learn more:</strong>
+            {% if info.mayo_url %}<a href="{{ info.mayo_url }}" target="_blank" rel="noopener">Mayo Clinic</a>{% endif %}
+            {% if info.mayo_url and info.hopkins_url %}&middot;{% endif %}
+            {% if info.hopkins_url %}<a href="{{ info.hopkins_url }}" target="_blank" rel="noopener">Johns Hopkins Medicine</a>{% endif %}
+          </p>
+        {% endif %}
+      </div>
+    {% endfor %}
+  </div>
+
+  <a href="{{ url_for('index') }}" class="btn">Start the symptom checker</a>
+{% endblock %}
