@@ -6,9 +6,9 @@
     <svg class="icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
       <path d="M11.9998 9.00006V12.7501M2.69653 16.1257C1.83114 17.6257 2.91371 19.5001 4.64544 19.5001H19.3541C21.0858 19.5001 22.1684 17.6257 21.303 16.1257L13.9487 3.37819C13.0828 1.87736 10.9167 1.87736 10.0509 3.37819L2.69653 16.1257ZM11.9998 15.7501H12.0073V15.7576H11.9998V15.7501Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
     </svg>
-    Before we begin
+    {{ t('before_we_begin_heading') }}
   </h2>
-  <p class="subtitle">Check anything below that applies to you right now. This helps us catch true emergencies before the regular questions.</p>
+  <p class="subtitle">{{ t('before_we_begin_subtitle') }}</p>
 
   <form method="post">
     <div class="options options-redflag" id="redflag-options">
@@ -20,34 +20,34 @@
       {% endfor %}
       <label class="option option-none">
         <input type="checkbox" name="red_flags" value="none" id="none-option">
-        None of the above -- continue to the regular questions
+        {{ t('none_redflag') }}
       </label>
     </div>
 
     <div class="about-you">
-      <h3 class="col-heading">About you (optional)</h3>
-      <p class="col-subtitle">This helps us tailor the guidance you get -- skip it if you'd rather not say.</p>
+      <h3 class="col-heading">{{ t('about_you_heading') }}</h3>
+      <p class="col-subtitle">{{ t('about_you_subtitle') }}</p>
       <div class="options">
         <label class="option">
           <input type="radio" name="age_group" value="child" {% if saved_age_group == "child" %}checked{% endif %}>
-          This is for a child (under 12)
+          {{ t('age_child') }}
         </label>
         <label class="option">
           <input type="radio" name="age_group" value="adult" {% if saved_age_group == "adult" %}checked{% endif %}>
-          Teen or adult (12-64)
+          {{ t('age_adult') }}
         </label>
         <label class="option">
           <input type="radio" name="age_group" value="senior" {% if saved_age_group == "senior" %}checked{% endif %}>
-          65 or older
+          {{ t('age_senior') }}
         </label>
         <label class="option">
           <input type="checkbox" name="pregnant" value="yes" {% if saved_pregnant %}checked{% endif %}>
-          Currently pregnant
+          {{ t('pregnant_label') }}
         </label>
       </div>
     </div>
 
-    <button type="submit" class="btn">Continue</button>
+    <button type="submit" class="btn">{{ t('continue_btn') }}</button>
   </form>
 
   <script>

@@ -13,6 +13,8 @@ First, the user is asked about emergency warning signs (chest pain, stroke signs
 
 The free-text matching and urgency banner are simple, offline stand-ins for real AI models (see `nlp_lite.py` for exactly what they do and don't do) -- they keep the app free to run, at the cost of being much less capable than a trained model. Swapping in real models for these is good next-milestone work.
 
+The app also supports Spanish (EN/ES toggle, top right of every page) -- see `translations.py`. **Caveat:** the translations were written by the development team for this class project, not reviewed by a certified medical translator or a native/fluent Spanish speaker. Treat the Spanish medical terminology as unverified, the same way we treat every other simplified piece of this app, and get it reviewed before anyone relies on it for real guidance.
+
 ## Getting started
 
 ### 1. Get the code
@@ -65,6 +67,7 @@ After editing Python files or templates, stop the app and run it again, then ref
 - `knowledge_base.py`: question definitions, condition data, red-flag list, free-text synonym list
 - `nlm_client.py`: lookups against the NIH Clinical Tables API
 - `nlp_lite.py`: the lightweight, keyless free-text extraction and text-similarity functions (see the module docstring for what these are simplified stand-ins for)
+- `translations.py`: the Spanish (es) translation layer -- UI text, questions, conditions, and the dynamic message templates used in `app.py` (see its module docstring, including the translation-accuracy caveat above)
 - `templates/`, `static/`: HTML pages and styles
 - `run.sh`: one-command launcher for macOS/Linux
 - `tests/`: automated tests (see below)
@@ -91,7 +94,7 @@ pip install -r requirements-dev.txt
 pytest
 ```
 
-The tests cover the scoring logic, the free-text keyword matcher, and the main page flows (including that checking an emergency warning sign actually skips the condition list). Run them after changing `app.py`, `knowledge_base.py`, or `nlp_lite.py` to catch accidental breakage before pushing.
+The tests cover the scoring logic, the free-text keyword matcher, the adaptive question flow, Spanish translation coverage, and the main page flows (including that checking an emergency warning sign actually skips the condition list). Run them after changing `app.py`, `knowledge_base.py`, `nlp_lite.py`, or `translations.py` to catch accidental breakage before pushing.
 
 ## Planned architecture (Milestone 2)
 

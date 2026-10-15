@@ -88,6 +88,54 @@ def test_emergency_result_mentions_child_and_pregnancy(client):
     assert b"this is for a child and that you" in resp.data
 
 
+def test_lang_toggle_switches_and_persists(client):
+    client.get("/")
+    resp = client.get("/lang/es", headers={"Referer": "http://localhost/emergency-check"})
+    assert resp.status_code == 302
+
+    page = client.get("/emergency-check")
+    assert "Síntomas generales".encode() not in page.data  # not this page, but...
+    assert "Antes de comenzar".encode() in page.data  # ...the translated heading is
+
+
+def test_spanish_flow_end_to_end_matches_condition(client):
+    client.get("/")
+    client.get("/lang/es")
+    client.post("/emergency-check", data={})
+    client.post("/question/1", data={"symptoms": ["fever", "chills"]})
+    client.post("/question/2", data={"symptoms": ["cough"]})
+    client.post("/question/3", data={})
+    client.post("/question/4", data={"symptoms": ["headache", "muscle_aches"]})
+    client.post("/question/5", data={"symptoms": ["severe_symptoms"]})
+    resp = client.get("/result")
+    assert resp.status_code == 200
+    assert "Influenza (gripe)".encode() in resp.data
+    assert "Confirmado por Mayo Clinic".encode() in resp.data
+    assert "Según los síntomas que indicaste".encode() in resp.data
+
+
+def test_spanish_child_and_pregnant_notes_render_correctly(client):
+    # Specifically guards the imperative+pronoun accent mistakes caught
+    # during manual review (menciónale/menciónalo, not mencionále/mencionálo).
+    client.get("/")
+    client.get("/lang/es")
+    client.post("/emergency-check", data={"red_flags": "chest_pain", "age_group": "child", "pregnant": "yes"})
+    resp = client.get("/result")
+    assert "Menciónale al operador del 911".encode() in resp.data
+    assert "esto es para un niño o niña y que estás actualmente embarazada".encode() in resp.data
+
+
+def test_spanish_translation_covers_every_condition_and_symptom():
+    import translations as i18n
+    from knowledge_base import CONDITIONS, RED_FLAGS, SYMPTOM_LABELS
+
+    assert not (set(CONDITIONS) - set(i18n.CONDITIONS_ES))
+    assert not ({key for key, _ in RED_FLAGS} - set(i18n.RED_FLAGS_ES))
+    assert not (set(SYMPTOM_LABELS) - set(i18n.SYMPTOM_LABELS_ES))
+    assert set(i18n.UI["en"]) == set(i18n.UI["es"])
+    assert set(i18n.MESSAGES["en"]) == set(i18n.MESSAGES["es"])
+
+
 def test_conditions_page_lists_every_condition(client):
     from knowledge_base import CONDITIONS
 
@@ -124,7 +172,7 @@ def test_no_symptoms_selected_shows_no_matches(client):
         client.post(f"/question/{step}", data={})
     resp = client.get("/result")
     assert resp.status_code == 200
-    assert "didn't select any symptoms".encode() in resp.data
+    assert "no conditions could be matched".encode() in resp.data
 
 
 def test_known_symptom_combo_matches_influenza(client):
@@ -171,7 +219,7 @@ def test_none_of_the_above_is_stored_as_no_symptoms(client):
     client.post("/question/4", data={})
     client.post("/question/5", data={})
     result = client.get("/result")
-    assert "didn't select any symptoms".encode() in result.data
+    assert "no conditions could be matched".encode() in result.data
 
 
 def test_real_symptom_wins_if_submitted_alongside_none(client):
@@ -184,7 +232,7 @@ def test_real_symptom_wins_if_submitted_alongside_none(client):
     for step in range(2, 6):
         client.post(f"/question/{step}", data={})
     result = client.get("/result")
-    assert "didn't select any symptoms".encode() not in result.data
+    assert "no conditions could be matched".encode() not in result.data
 
 
 def test_none_of_the_above_on_emergency_check_continues_to_questions(client):

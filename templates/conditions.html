@@ -4,29 +4,29 @@
     <svg class="icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
       <path d="M10.5 19.5L3 12M3 12L10.5 4.5M3 12H21" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
     </svg>
-    Back
+    {{ t('back_link') }}
   </a>
 
-  <h2>All conditions in this tool</h2>
-  <p class="subtitle">This tool checks your symptoms against {{ conditions|length }} common conditions, each sourced from Mayo Clinic and Johns Hopkins Medicine. Browse them here any time -- you don't need to run the symptom checker to look one up.</p>
+  <h2>{{ t('conditions_heading') }}</h2>
+  <p class="subtitle">{{ t('conditions_subtitle').format(n=conditions|length) }}</p>
 
   <div class="matches">
-    {% for name, info in conditions %}
+    {% for c in conditions %}
       <div class="match-card">
-        <h3>{{ name }}</h3>
-        <p>{{ info.description }}</p>
-        <p class="seek-care"><strong>When to seek care:</strong> {{ info.seek_care }}</p>
-        {% if info.mayo_url or info.hopkins_url %}
+        <h3>{{ c.display_name }}</h3>
+        <p>{{ c.description }}</p>
+        <p class="seek-care"><strong>{{ t('seek_care_label') }}</strong> {{ c.seek_care }}</p>
+        {% if c.mayo_url or c.hopkins_url %}
           <p class="sources">
-            <strong>Learn more:</strong>
-            {% if info.mayo_url %}<a href="{{ info.mayo_url }}" target="_blank" rel="noopener">Mayo Clinic</a>{% endif %}
-            {% if info.mayo_url and info.hopkins_url %}&middot;{% endif %}
-            {% if info.hopkins_url %}<a href="{{ info.hopkins_url }}" target="_blank" rel="noopener">Johns Hopkins Medicine</a>{% endif %}
+            <strong>{{ t('learn_more_label') }}</strong>
+            {% if c.mayo_url %}<a href="{{ c.mayo_url }}" target="_blank" rel="noopener">{{ t('mayo_name') }}</a>{% endif %}
+            {% if c.mayo_url and c.hopkins_url %}&middot;{% endif %}
+            {% if c.hopkins_url %}<a href="{{ c.hopkins_url }}" target="_blank" rel="noopener">{{ t('hopkins_name') }}</a>{% endif %}
           </p>
         {% endif %}
       </div>
     {% endfor %}
   </div>
 
-  <a href="{{ url_for('index') }}" class="btn">Start the symptom checker</a>
+  <a href="{{ url_for('index') }}" class="btn">{{ t('start_checker_btn') }}</a>
 {% endblock %}
