@@ -438,6 +438,7 @@ def result():
         triage=assess_urgency(all_selected, top_matches, age_group, pregnant, lang) if all_selected else None,
         detected=sorted(i18n.translated_symptom_label(i, SYMPTOM_LABELS[i], lang) for i in detected_only),
         low_confidence=low_confidence,
+        total_steps=len(QUESTIONS),
     )
 
 

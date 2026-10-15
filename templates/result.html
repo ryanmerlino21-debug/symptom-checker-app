@@ -17,7 +17,7 @@
         </p>
       {% endif %}
     </div>
-    <a href="{{ url_for('index') }}" class="btn">{{ t('start_over_btn') }}</a>
+    <a href="{{ url_for('start_checker') }}" class="btn">{{ t('start_over_btn') }}</a>
   {% else %}
     <h2>{{ t('possible_conditions_heading') }}</h2>
 
@@ -99,7 +99,8 @@
         </svg>
         {{ t('print_btn') }}
       </button>
-      <a href="{{ url_for('index') }}" class="btn">{{ t('start_over_btn') }}</a>
+      <a href="{{ url_for('question', step=total_steps) }}" class="btn btn-secondary">{{ t('edit_answers_btn') }}</a>
+      <a href="{{ url_for('start_checker') }}" class="btn">{{ t('start_over_btn') }}</a>
     </div>
   {% endif %}
 {% endblock %}

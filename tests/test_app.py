@@ -338,3 +338,27 @@ def test_no_inline_scripts_or_handlers_anywhere(client):
         assert "<script>" not in page
         assert "onclick=" not in page
         assert "onchange=" not in page
+
+
+def test_start_over_on_result_page_actually_resets_session(client):
+    # Regression guard: "Start over" used to point at url_for('index'),
+    # which stopped resetting the session once / became the tutorial page.
+    client.get("/example")
+    result = client.get("/result")
+    assert b"Influenza" in result.data
+
+    client.get("/start")
+    result = client.get("/result")
+    assert b"no conditions could be matched" in result.data
+    assert b"Influenza" not in result.data
+
+
+def test_edit_answers_link_points_at_last_question_with_saved_values(client):
+    client.get("/example")
+    result = client.get("/result")
+    assert b"Edit your answers" in result.data
+    assert b'href="/question/5"' in result.data
+
+    edit_page = client.get("/question/5")
+    assert edit_page.status_code == 200
+    assert b"checked" in edit_page.data  # previous answer for this step is pre-filled
