@@ -2,6 +2,8 @@
 
 A symptom education and triage tool for CAI 5724 (AI Design Project). It is **educational only** and does not provide a medical diagnosis.
 
+**🔗 Live demo: [symptom-checker-app-9onc.onrender.com](https://symptom-checker-app-9onc.onrender.com)** -- open it in a browser, no setup needed. (Free-tier hosting: if it's been idle a while, the first load can take ~30-60 seconds to wake up.)
+
 ## Team
 
 - Ryan Merlino
@@ -75,15 +77,22 @@ After editing Python files or templates, stop the app and run it again, then ref
 
 ## Deploying
 
-Right now the app only runs on `localhost`, so sharing it with your professor or classmates means they'd have to clone and run it themselves. `render.yaml` and `Procfile` are set up so you can deploy a real, public URL on [Render](https://render.com)'s free tier in a few minutes:
+**Already deployed:** [symptom-checker-app-9onc.onrender.com](https://symptom-checker-app-9onc.onrender.com), hosted free on [Render](https://render.com), tracking the `app-improvements` branch -- pushing new commits there auto-redeploys it, nothing else needed.
+
+To set up your own instance from scratch (e.g. a separate Render account, or after merging to `main`):
 
 1. Create a free Render account (GitHub login works) and connect this repo.
-2. In the Render dashboard: **New → Blueprint**, pick this repo. Render reads `render.yaml` automatically and sets everything up (it also generates a random `SECRET_KEY` for you -- see the note below).
-3. Click **Apply**. The first deploy takes a few minutes; after that you get a public `https://*.onrender.com` URL.
+2. **New → Web Service**, pick `symptom-checker-app`. Render auto-detects Flask and pre-fills some fields, but **replace them** with:
+   - **Branch**: `app-improvements` (or `main`, once this work is merged there)
+   - **Build Command**: `pip install -r requirements-prod.txt`
+   - **Start Command**: `gunicorn app:app --bind 0.0.0.0:$PORT`
+   - **Instance Type**: Free
+   - **Environment Variable**: key `SECRET_KEY`, value -- click the **Generate** link next to it for a random secure one (see the note below on why this matters)
+3. Click **Deploy Web Service**. First build takes a few minutes; you'll get a `https://*.onrender.com` URL once it says "Live."
 
-This is prep only -- actually creating the Render account and clicking deploy needs to be done by a human with access to one, not something that can be scripted from here.
+(`render.yaml` and `Procfile` also exist in this repo for Render's **Blueprint** flow, which reads them automatically -- but wasn't offered as an option on this account's dashboard when we actually deployed, so the manual Web Service steps above are what we used and verified.)
 
-**Free tier note:** Render's free web services spin down after periods of inactivity and take a few seconds to wake back up on the next request. Fine for a demo; not something you'd want for a tool people rely on moment-to-moment.
+**Free tier note:** Render's free web services spin down after periods of inactivity and take ~30-60 seconds to wake back up on the next request. Fine for a demo; not something you'd want for a tool people rely on moment-to-moment.
 
 **About `SECRET_KEY`:** `app.py` falls back to a placeholder (`"dev-secret-key-change-me"`) when the `SECRET_KEY` environment variable isn't set -- fine for local development, but it's what Flask uses to cryptographically sign session cookies, so a public deployment needs a real, random one. `render.yaml`'s `generateValue: true` makes Render generate one automatically; if you deploy somewhere else, set `SECRET_KEY` to a long random string yourself and never commit it.
 
