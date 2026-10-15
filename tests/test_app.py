@@ -123,7 +123,8 @@ def test_matched_symptoms_cite_mayo_and_hopkins(client):
     client.post("/question/4", data={"symptoms": ["headache", "muscle_aches"]})
     client.post("/question/5", data={"symptoms": ["severe_symptoms"]})
     resp = client.get("/result")
-    assert b"also listed by Mayo Clinic" in resp.data
+    assert b"Confirmed by Mayo Clinic" in resp.data
+    assert b"evidence-box" in resp.data
 
 
 def test_real_red_flag_wins_if_submitted_alongside_none(client):
