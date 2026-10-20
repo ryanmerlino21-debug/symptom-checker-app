@@ -19,4 +19,14 @@
     <h3>{{ t('how_it_works_limitations_heading') }}</h3>
     <p>{{ t('how_it_works_limitations_text') }}</p>
   </div>
+
+  <div class="match-card">
+    <h3>{{ t('how_it_works_testing_heading') }}</h3>
+    <p>{{ t('how_it_works_testing_text').format(n=eval_case_count, top1=top1_accuracy, top3=top3_accuracy) }}</p>
+  </div>
+
+  <div class="match-card">
+    <h3>{{ t('how_it_works_bias_heading') }}</h3>
+    <p>{{ t('how_it_works_bias_text') }}</p>
+  </div>
 {% endblock %}
