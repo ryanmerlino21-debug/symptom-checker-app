@@ -333,7 +333,7 @@ def test_no_inline_scripts_or_handlers_anywhere(client):
     # by the browser (no visible error), so catch it here instead.
     client.get("/start")
     client.post("/emergency-check", data={})
-    for path in ("/emergency-check", "/question/1", "/conditions"):
+    for path in ("/emergency-check", "/question/1", "/conditions", "/how-it-works"):
         page = client.get(path).data.decode()
         assert "<script>" not in page
         assert "onclick=" not in page
@@ -388,3 +388,23 @@ def test_og_image_is_served_and_is_a_landscape_png(client):
     resp = client.get("/static/og-image.png")
     assert resp.status_code == 200
     assert resp.headers["Content-Type"] == "image/png"
+
+
+def test_how_it_works_page_explains_its_not_ml_and_lists_limitations(client):
+    resp = client.get("/how-it-works")
+    assert resp.status_code == 200
+    assert b"isn&#39;t AI in the way you might think" in resp.data
+    assert b"can&#39;t do" in resp.data
+
+
+def test_how_it_works_is_linked_from_the_footer(client):
+    page = client.get("/").data.decode()
+    assert 'href="/how-it-works"' in page
+
+
+def test_how_it_works_page_translates_to_spanish(client):
+    client.get("/lang/es")
+    resp = client.get("/how-it-works")
+    assert resp.status_code == 200
+    assert "Cómo funciona realmente esta herramienta".encode() in resp.data
+    assert "Esto no es IA".encode() in resp.data

@@ -345,6 +345,11 @@ def conditions():
     return render_template("conditions.html", conditions=translated)
 
 
+@app.route("/how-it-works")
+def how_it_works():
+    return render_template("how_it_works.html")
+
+
 @app.route("/result")
 def result():
     age_group = session.get("age_group", "")
