@@ -19,11 +19,13 @@ The free-text matching, urgency banner, and Spanish translations (`translations.
 
 ## Project layout
 
-- `app.py` -- Flask routes: emergency check, questions, results, scoring, urgency banner
+- `app.py` -- Flask routes: emergency check, questions, results, urgency banner
+- `matching.py` -- the core symptom-to-condition scoring function, kept Flask-free so `evaluate.py` can call it directly
 - `knowledge_base.py` -- questions, condition data, red flags, free-text synonyms
 - `translations.py` -- the Spanish translation layer
 - `nlm_client.py` -- NIH Clinical Tables API lookups
 - `nlp_lite.py` -- the lightweight free-text matching (see its docstring)
+- `evaluate.py` -- offline accuracy check: runs a labeled set of test cases through `matching.py` and reports Top-1/Top-3 accuracy (see "Checking match accuracy" below)
 - `templates/`, `static/` -- HTML and styles
 - `tests/` -- automated tests
 - `run.sh`, `Procfile`, `render.yaml`, `requirements-prod.txt` -- running/deploying it (below)
@@ -51,7 +53,15 @@ pip install -r requirements-dev.txt
 pytest
 ```
 
-Run these after changing `app.py`, `knowledge_base.py`, `nlp_lite.py`, or `translations.py`.
+Run these after changing `app.py`, `matching.py`, `knowledge_base.py`, `nlp_lite.py`, or `translations.py`.
+
+## Checking match accuracy
+
+```bash
+python evaluate.py
+```
+
+Runs a small, hand-labeled set of synthetic patient vignettes (see `evaluate.py`'s `CASES`) through the real scoring logic in `matching.py` and prints Top-1/Top-3 accuracy, plus a per-case pass/fail table. A couple of cases are deliberately ambiguous (two conditions that genuinely share almost the same symptom profile) and are expected to miss, so 100% isn't the goal -- it's there so a change to the scoring logic or the condition data can be checked against something more rigorous than "it looked right when I tried it." The same numbers are also shown live on the app's `/how-it-works` page, computed fresh on every page load. `tests/test_evaluate.py` fails CI if accuracy regresses.
 
 ## Deploying
 

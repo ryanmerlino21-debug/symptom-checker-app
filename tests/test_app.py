@@ -319,6 +319,22 @@ def test_404_shows_branded_error_page(client):
     assert b"Symptom Checker" in resp.data  # the site header, not Flask's default page
 
 
+def test_500_handler_renders_the_branded_error_page():
+    # The test client's TESTING=True config makes Flask re-raise exceptions
+    # instead of invoking error handlers (useful for every other test, so
+    # a real bug fails loudly) -- which means this one handler can't be
+    # exercised through client.get(...) like the 404 test above. Call it
+    # directly instead, inside a real request context, so a typo'd
+    # translation key or template variable here would still get caught.
+    from app import app as flask_app, handle_500
+
+    with flask_app.test_request_context("/"):
+        body, status = handle_500(Exception("simulated failure"))
+        assert status == 500
+        assert "Something went wrong" in body
+        assert "Symptom Checker" in body
+
+
 def test_security_headers_present_on_every_response(client):
     resp = client.get("/start")
     assert resp.headers.get("X-Content-Type-Options") == "nosniff"
@@ -333,7 +349,7 @@ def test_no_inline_scripts_or_handlers_anywhere(client):
     # by the browser (no visible error), so catch it here instead.
     client.get("/start")
     client.post("/emergency-check", data={})
-    for path in ("/emergency-check", "/question/1", "/conditions"):
+    for path in ("/emergency-check", "/question/1", "/conditions", "/how-it-works"):
         page = client.get(path).data.decode()
         assert "<script>" not in page
         assert "onclick=" not in page
@@ -388,3 +404,58 @@ def test_og_image_is_served_and_is_a_landscape_png(client):
     resp = client.get("/static/og-image.png")
     assert resp.status_code == 200
     assert resp.headers["Content-Type"] == "image/png"
+
+
+def test_how_it_works_page_explains_its_not_ml_and_lists_limitations(client):
+    resp = client.get("/how-it-works")
+    assert resp.status_code == 200
+    assert b"isn&#39;t AI in the way you might think" in resp.data
+    assert b"can&#39;t do" in resp.data
+
+
+def test_how_it_works_is_linked_from_the_footer(client):
+    page = client.get("/").data.decode()
+    assert 'href="/how-it-works"' in page
+
+
+def test_how_it_works_page_translates_to_spanish(client):
+    client.get("/lang/es")
+    resp = client.get("/how-it-works")
+    assert resp.status_code == 200
+    assert "Cómo funciona realmente esta herramienta".encode() in resp.data
+    assert "Esto no es IA".encode() in resp.data
+
+
+def test_progress_bar_reflects_position_in_the_whole_flow(client):
+    client.get("/start")
+    # 5 questions + the emergency-check screen = 6 screens total; the
+    # emergency-check screen is screen 1 of 6.
+    emergency_page = client.get("/emergency-check").data.decode()
+    assert 'aria-valuenow="17"' in emergency_page
+    assert "width: 17%" in emergency_page
+
+    client.post("/emergency-check", data={})
+    # Question 1 is screen 2 of 6.
+    q1_page = client.get("/question/1").data.decode()
+    assert 'aria-valuenow="33"' in q1_page
+    assert "width: 33%" in q1_page
+
+
+def test_high_urgency_condition_shows_a_badge_on_its_match_card(client):
+    client.get("/start")
+    client.post("/emergency-check", data={})
+    client.post("/question/1", data={"symptoms": ["fever", "chills"]})
+    client.post("/question/2", data={"symptoms": ["cough", "shortness_of_breath"]})
+    resp = client.get("/result")
+    assert b"Pneumonia" in resp.data
+    assert b"Typically needs prompt care" in resp.data
+
+
+def test_ordinary_condition_does_not_show_the_urgency_badge(client):
+    client.get("/start")
+    client.post("/emergency-check", data={})
+    client.post("/question/4", data={"symptoms": ["headache", "muscle_aches"]})
+    client.post("/question/5", data={"symptoms": ["recurring"]})
+    resp = client.get("/result")
+    assert b"Tension Headache" in resp.data
+    assert b"Typically needs prompt care" not in resp.data

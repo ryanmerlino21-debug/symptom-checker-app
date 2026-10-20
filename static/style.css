@@ -116,6 +116,21 @@ fieldset.options, fieldset.options-redflag {
   margin-bottom: 0.25rem;
 }
 
+.progress-track {
+  background: #e5e7eb;
+  border-radius: 999px;
+  height: 6px;
+  overflow: hidden;
+  margin-bottom: 0.6rem;
+}
+
+.progress-fill {
+  background: #0f766e;
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.25s ease;
+}
+
 .subtitle {
   color: #6b7280;
   margin-top: 0;
@@ -291,15 +306,41 @@ fieldset.options, fieldset.options-redflag {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.4rem;
 }
 
 .match-header h3 {
   margin: 0;
 }
 
+.match-header-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
 .score {
   font-weight: 700;
   color: #0f766e;
+}
+
+.urgency-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fcd34d;
+  border-radius: 999px;
+  padding: 0.15rem 0.55rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.urgency-badge .icon {
+  width: 0.9em;
+  height: 0.9em;
 }
 
 .seek-care {
@@ -404,6 +445,19 @@ fieldset.options, fieldset.options-redflag {
   margin-top: 2rem;
   padding-top: 1rem;
   border-top: 1px solid #e5e7eb;
+  font-size: 0.85rem;
+  color: #6b7280;
+}
+
+.further-reading h3 {
+  font-size: 0.95rem;
+  color: #374151;
+  margin-bottom: 0.3rem;
+}
+
+.further-reading a {
+  color: #0f766e;
+  font-weight: 600;
 }
 
 .disclaimer {
@@ -478,7 +532,7 @@ fieldset.options, fieldset.options-redflag {
 
 @media print {
   .site-header, .emergency-banner, .back-link, .no-print,
-  .hero-illustration, .results-illustration {
+  .hero-illustration, .results-illustration, .progress-track {
     display: none;
   }
 

@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block content %}
+  <a class="back-link" href="{{ url_for('index') }}">
+    <svg class="icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M10.5 19.5L3 12M3 12L10.5 4.5M3 12H21" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    {{ t('back_link') }}
+  </a>
+
+  <h2>{{ t('how_it_works_heading') }}</h2>
+  <p class="subtitle">{{ t('how_it_works_subtitle') }}</p>
+
+  <div class="match-card">
+    <h3>{{ t('how_it_works_not_ai_heading') }}</h3>
+    <p>{{ t('how_it_works_not_ai_text') }}</p>
+  </div>
+
+  <div class="match-card">
+    <h3>{{ t('how_it_works_limitations_heading') }}</h3>
+    <p>{{ t('how_it_works_limitations_text') }}</p>
+  </div>
+
+  <div class="match-card">
+    <h3>{{ t('how_it_works_testing_heading') }}</h3>
+    <p>{{ t('how_it_works_testing_text').format(n=eval_case_count, top1=top1_accuracy, top3=top3_accuracy) }}</p>
+  </div>
+
+  <div class="match-card">
+    <h3>{{ t('how_it_works_bias_heading') }}</h3>
+    <p>{{ t('how_it_works_bias_text') }}</p>
+  </div>
+{% endblock %}

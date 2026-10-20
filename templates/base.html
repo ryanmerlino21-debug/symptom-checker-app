@@ -52,7 +52,11 @@
   </main>
 
   <footer class="disclaimer">
-    <p><a href="{{ url_for('conditions') }}">{{ t('browse_conditions_link') }}</a></p>
+    <p>
+      <a href="{{ url_for('conditions') }}">{{ t('browse_conditions_link') }}</a>
+      &middot;
+      <a href="{{ url_for('how_it_works') }}">{{ t('how_it_works_link') }}</a>
+    </p>
     <strong>{{ t('disclaimer_label') }}</strong> {{ t('disclaimer_text') }}
   </footer>
 

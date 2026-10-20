@@ -7,6 +7,9 @@
     {{ t('back_link') }}
   </a>
 
+  <div class="progress-track" role="progressbar" aria-valuenow="{{ ((step + 1) / (total + 1) * 100) | round | int }}" aria-valuemin="0" aria-valuemax="100" aria-label="{{ t('progress_bar_label') }}">
+    <div class="progress-fill" style="width: {{ ((step + 1) / (total + 1) * 100) | round | int }}%;"></div>
+  </div>
   <div class="progress">{{ t('progress').format(step=step, total=total) }}</div>
   <h2>{{ question.title }}</h2>
   <p class="subtitle">{{ question.subtitle }}</p>

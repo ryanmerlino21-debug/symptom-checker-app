@@ -2,6 +2,7 @@ import os
 
 from flask import Flask, redirect, render_template, request, session, url_for
 
+import evaluate
 import nlm_client
 import nlp_lite
 import translations as i18n
@@ -9,9 +10,9 @@ from knowledge_base import (
     CONDITIONS,
     HIGH_URGENCY_CONDITIONS,
     QUESTIONS,
-    RED_FLAGS,
     SYMPTOM_LABELS,
 )
+from matching import score_conditions
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "dev-secret-key-change-me")
@@ -281,6 +282,7 @@ def emergency_check():
     return render_template(
         "emergency_check.html",
         red_flags=i18n.translated_red_flags(session.get("lang", "en")),
+        total=len(QUESTIONS),
         saved=session.get("red_flags", []),
         saved_age_group=session.get("age_group", ""),
         saved_pregnant=session.get("pregnant", False),
@@ -345,6 +347,22 @@ def conditions():
     return render_template("conditions.html", conditions=translated)
 
 
+@app.route("/how-it-works")
+def how_it_works():
+    # Runs the real accuracy harness (evaluate.py) on every request rather
+    # than hardcoding a number here, so this page can never drift out of
+    # sync with what the matcher actually does -- if the scoring logic,
+    # the knowledge base, or the labeled test cases change, this updates
+    # itself. 20 cases is small, so this is cheap (a few ms).
+    _, top1_accuracy, top3_accuracy = evaluate.run_evaluation(verbose=False)
+    return render_template(
+        "how_it_works.html",
+        eval_case_count=len(evaluate.CASES),
+        top1_accuracy=round(top1_accuracy * 100),
+        top3_accuracy=round(top3_accuracy * 100),
+    )
+
+
 @app.route("/result")
 def result():
     age_group = session.get("age_group", "")
@@ -366,31 +384,11 @@ def result():
     detected_only = extracted - checkbox_selected
     description = session.get("description", "").strip()
 
-    scored = []
-    for name, info in CONDITIONS.items():
-        cond_symptoms = info["symptoms"]
-        intersection = all_selected & cond_symptoms
-        if not intersection:
-            continue
-        # Dice coefficient: rewards overlap relative to both selection size
-        # and condition profile size, so a couple of vague matches don't
-        # outrank a strong, specific match.
-        dice = (2 * len(intersection)) / (len(all_selected) + len(cond_symptoms))
-
-        # When the user also typed a free-text description, blend in a
-        # small lexical-similarity signal (see nlp_lite.text_similarity).
-        # This is a simplified, offline stand-in for the "Sentence
-        # Similarity" module in our Milestone 2 design -- a real version
-        # would compare against retrieved source text, not our own
-        # condition descriptions.
-        if description:
-            reference = info["description"] + " " + " ".join(SYMPTOM_LABELS[s] for s in cond_symptoms)
-            sim = nlp_lite.text_similarity(description, reference)
-            blended = (0.8 * dice) + (0.2 * sim)
-        else:
-            blended = dice
-
-        matched_ids = sorted(intersection)
+    scored = score_conditions(all_selected, description)
+    for item in scored:
+        name = item["name"]
+        info = CONDITIONS[name]
+        matched_ids = item["matched_ids"]
         display_name, display_description, display_seek_care = i18n.translated_condition(name, info, lang)
         # Duration/severity ids are already folded into the intro sentence
         # as a qualifier phrase (see build_intro), so leave them out of
@@ -402,21 +400,23 @@ def result():
         ]
         if not matched_symptom_labels:
             matched_symptom_labels = [i18n.translated_symptom_label(i, SYMPTOM_LABELS[i], lang) for i in matched_ids]
-        scored.append(
+        item.update(
             {
-                "name": name,  # English key, used for internal lookups (HIGH_URGENCY_CONDITIONS, etc.)
                 "display_name": display_name,
-                "score": round(blended * 100),
                 "matched": matched_symptom_labels,
                 "intro": build_intro(matched_ids, display_name, lang),
                 "description": display_description,
                 "seek_care": display_seek_care,
                 "mayo_url": info.get("mayo_url"),
                 "hopkins_url": info.get("hopkins_url"),
+                # Flags conditions that generally warrant prompt attention
+                # regardless of where they land in the ranking, so the
+                # results page can surface that visually instead of making
+                # someone read every "seek care" line to notice it.
+                "high_urgency": name in HIGH_URGENCY_CONDITIONS,
             }
         )
 
-    scored.sort(key=lambda item: item["score"], reverse=True)
     top_matches = scored[:3]
 
     # Enrich with live, official NIH data. This is best-effort: if the
