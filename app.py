@@ -10,7 +10,6 @@ from knowledge_base import (
     CONDITIONS,
     HIGH_URGENCY_CONDITIONS,
     QUESTIONS,
-    RED_FLAGS,
     SYMPTOM_LABELS,
 )
 from matching import score_conditions

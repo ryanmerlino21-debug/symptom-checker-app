@@ -319,6 +319,22 @@ def test_404_shows_branded_error_page(client):
     assert b"Symptom Checker" in resp.data  # the site header, not Flask's default page
 
 
+def test_500_handler_renders_the_branded_error_page():
+    # The test client's TESTING=True config makes Flask re-raise exceptions
+    # instead of invoking error handlers (useful for every other test, so
+    # a real bug fails loudly) -- which means this one handler can't be
+    # exercised through client.get(...) like the 404 test above. Call it
+    # directly instead, inside a real request context, so a typo'd
+    # translation key or template variable here would still get caught.
+    from app import app as flask_app, handle_500
+
+    with flask_app.test_request_context("/"):
+        body, status = handle_500(Exception("simulated failure"))
+        assert status == 500
+        assert "Something went wrong" in body
+        assert "Symptom Checker" in body
+
+
 def test_security_headers_present_on_every_response(client):
     resp = client.get("/start")
     assert resp.headers.get("X-Content-Type-Options") == "nosniff"
