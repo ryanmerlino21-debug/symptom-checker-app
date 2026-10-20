@@ -408,3 +408,38 @@ def test_how_it_works_page_translates_to_spanish(client):
     assert resp.status_code == 200
     assert "Cómo funciona realmente esta herramienta".encode() in resp.data
     assert "Esto no es IA".encode() in resp.data
+
+
+def test_progress_bar_reflects_position_in_the_whole_flow(client):
+    client.get("/start")
+    # 5 questions + the emergency-check screen = 6 screens total; the
+    # emergency-check screen is screen 1 of 6.
+    emergency_page = client.get("/emergency-check").data.decode()
+    assert 'aria-valuenow="17"' in emergency_page
+    assert "width: 17%" in emergency_page
+
+    client.post("/emergency-check", data={})
+    # Question 1 is screen 2 of 6.
+    q1_page = client.get("/question/1").data.decode()
+    assert 'aria-valuenow="33"' in q1_page
+    assert "width: 33%" in q1_page
+
+
+def test_high_urgency_condition_shows_a_badge_on_its_match_card(client):
+    client.get("/start")
+    client.post("/emergency-check", data={})
+    client.post("/question/1", data={"symptoms": ["fever", "chills"]})
+    client.post("/question/2", data={"symptoms": ["cough", "shortness_of_breath"]})
+    resp = client.get("/result")
+    assert b"Pneumonia" in resp.data
+    assert b"Typically needs prompt care" in resp.data
+
+
+def test_ordinary_condition_does_not_show_the_urgency_badge(client):
+    client.get("/start")
+    client.post("/emergency-check", data={})
+    client.post("/question/4", data={"symptoms": ["headache", "muscle_aches"]})
+    client.post("/question/5", data={"symptoms": ["recurring"]})
+    resp = client.get("/result")
+    assert b"Tension Headache" in resp.data
+    assert b"Typically needs prompt care" not in resp.data

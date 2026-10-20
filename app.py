@@ -281,6 +281,7 @@ def emergency_check():
     return render_template(
         "emergency_check.html",
         red_flags=i18n.translated_red_flags(session.get("lang", "en")),
+        total=len(QUESTIONS),
         saved=session.get("red_flags", []),
         saved_age_group=session.get("age_group", ""),
         saved_pregnant=session.get("pregnant", False),
@@ -418,6 +419,11 @@ def result():
                 "seek_care": display_seek_care,
                 "mayo_url": info.get("mayo_url"),
                 "hopkins_url": info.get("hopkins_url"),
+                # Flags conditions that generally warrant prompt attention
+                # regardless of where they land in the ranking, so the
+                # results page can surface that visually instead of making
+                # someone read every "seek care" line to notice it.
+                "high_urgency": name in HIGH_URGENCY_CONDITIONS,
             }
         )
 
