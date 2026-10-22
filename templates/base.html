@@ -1,8 +1,9 @@
 <!doctype html>
-<html lang="{{ lang }}">
+<html lang="{{ lang }}" data-theme="{{ theme }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="{{ theme or 'light dark' }}">
   <title>{{ t('site_title') }}</title>
   <meta name="description" content="{{ t('meta_description') }}">
   <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
@@ -30,9 +31,15 @@
   <a class="skip-link" href="#main-content">{{ t('skip_to_content') }}</a>
 
   <header class="site-header">
-    <div class="lang-toggle">
-      <a href="{{ url_for('set_lang', code='en') }}" class="{{ 'active' if lang == 'en' }}" aria-label="{{ t('switch_to_english') }}">EN</a>
-      <a href="{{ url_for('set_lang', code='es') }}" class="{{ 'active' if lang == 'es' }}" aria-label="{{ t('switch_to_spanish') }}">ES</a>
+    <div class="header-controls">
+      <div class="lang-toggle">
+        <a href="{{ url_for('set_lang', code='en') }}" class="{{ 'active' if lang == 'en' }}" aria-label="{{ t('switch_to_english') }}">EN</a>
+        <a href="{{ url_for('set_lang', code='es') }}" class="{{ 'active' if lang == 'es' }}" aria-label="{{ t('switch_to_spanish') }}">ES</a>
+      </div>
+      <div class="theme-toggle">
+        <a href="{{ url_for('set_theme', mode='light') }}" class="{{ 'active' if theme == 'light' }}" aria-label="{{ t('switch_to_light_theme') }}">{{ t('theme_light_label') }}</a>
+        <a href="{{ url_for('set_theme', mode='dark') }}" class="{{ 'active' if theme == 'dark' }}" aria-label="{{ t('switch_to_dark_theme') }}">{{ t('theme_dark_label') }}</a>
+      </div>
     </div>
     <h1>
       <svg class="icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">

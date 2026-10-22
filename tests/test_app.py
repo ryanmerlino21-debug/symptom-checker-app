@@ -507,3 +507,24 @@ def test_primary_category_picks_the_most_overlapping_real_category():
     from app import primary_category
 
     assert primary_category({"abdominal_pain", "diarrhea", "nausea", "vomiting", "fever"}) == "digestive"
+
+
+def test_theme_toggle_sets_data_theme_attribute(client):
+    client.get("/theme/dark")
+    page = client.get("/").data.decode()
+    assert 'data-theme="dark"' in page
+    assert '<a href="/theme/dark" class="active"' in page
+
+
+def test_theme_toggle_rejects_invalid_values(client):
+    client.get("/theme/not-a-real-theme")
+    page = client.get("/").data.decode()
+    # Falls back to following the OS/browser preference (no explicit
+    # override), rather than silently accepting a bogus value.
+    assert 'data-theme=""' in page
+
+
+def test_theme_defaults_to_following_system_preference(client):
+    page = client.get("/").data.decode()
+    assert 'data-theme=""' in page
+    assert 'content="light dark"' in page

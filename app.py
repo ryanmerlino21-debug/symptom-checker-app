@@ -20,16 +20,24 @@ app.secret_key = os.environ.get("SECRET_KEY", "dev-secret-key-change-me")
 
 @app.context_processor
 def inject_i18n():
-    """Makes `lang` and `t(key)` available in every template without
-    passing them from every route -- see translations.py."""
+    """Makes `lang`, `theme`, and `t(key)` available in every template
+    without passing them from every route -- see translations.py."""
     lang = session.get("lang", "en")
-    return {"lang": lang, "t": lambda key: i18n.t(key, lang)}
+    theme = session.get("theme", "")  # "", "light", or "dark" -- "" lets the stylesheet follow the OS/browser preference
+    return {"lang": lang, "theme": theme, "t": lambda key: i18n.t(key, lang)}
 
 
 @app.route("/lang/<code>")
 def set_lang(code):
     if code in ("en", "es"):
         session["lang"] = code
+    return redirect(request.referrer or url_for("index"))
+
+
+@app.route("/theme/<mode>")
+def set_theme(mode):
+    if mode in ("light", "dark"):
+        session["theme"] = mode
     return redirect(request.referrer or url_for("index"))
 
 
