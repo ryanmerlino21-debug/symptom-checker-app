@@ -4,6 +4,8 @@ A symptom education and triage tool for CAI 5724 (AI Design Project). It is **ed
 
 **🔗 Live demo: [symptom-checker-app-9onc.onrender.com](https://symptom-checker-app-9onc.onrender.com)** -- open it in a browser, no setup needed. Available in **English and Spanish**, with a **Light/Dark** theme toggle (both in the top-right corner of every page). Free-tier hosting: if it's been idle a while, the first load can take ~30-60 seconds to wake up.
 
+**📄 [Presentation Script](Presentation%20Script.pdf)** -- the full script, click-by-click demo path, and Q&A prep for our November 4 in-class presentation.
+
 ## Team
 
 - Ryan Merlino
