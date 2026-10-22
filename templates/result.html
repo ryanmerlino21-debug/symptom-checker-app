@@ -95,6 +95,20 @@
           </div>
         {% endfor %}
       </div>
+
+      {% if comparison %}
+        <div class="comparison-box">
+          <h3>{{ t('comparison_heading') }}</h3>
+          <p>{{ t('comparison_intro').format(a=comparison.name_a, b=comparison.name_b, score_a=comparison.score_a, score_b=comparison.score_b) }}</p>
+          <p><strong>{{ t('comparison_shared_label') }}</strong> {{ comparison.shared | join(', ') }}</p>
+          {% if comparison.only_a %}
+            <p><strong>{{ t('comparison_only_label').format(name=comparison.name_a) }}</strong> {{ comparison.only_a | join(', ') }}</p>
+          {% endif %}
+          {% if comparison.only_b %}
+            <p><strong>{{ t('comparison_only_label').format(name=comparison.name_b) }}</strong> {{ comparison.only_b | join(', ') }}</p>
+          {% endif %}
+        </div>
+      {% endif %}
     {% endif %}
 
     <div class="further-reading">

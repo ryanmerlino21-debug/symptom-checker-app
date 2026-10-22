@@ -95,6 +95,7 @@ def handle_500(error):
 # duration/severity checkboxes are part of the match, since their labels
 # read as full sentences rather than short noun phrases (see build_intro).
 LOW_CONFIDENCE_THRESHOLD = 35  # match score (0-100) below which we say so explicitly
+CLOSE_MATCH_GAP = 15  # point gap at/below which the top two matches get a comparison callout
 
 DURATION_PHRASES = {
     "under_3_days": "that started in the last few days",
@@ -127,6 +128,42 @@ def build_intro(matched_ids, condition_name, lang="en"):
             i18n.translated_duration_phrase(i, DURATION_PHRASES[i], lang) for i in qualifier_ids
         )
     return phrase + i18n.m("intro_suffix", lang, condition=condition_name)
+
+
+def build_comparison(top_matches, lang="en"):
+    """When the top two matches score within CLOSE_MATCH_GAP points of
+    each other, build a shared-vs-distinguishing symptom breakdown so a
+    close call reads as "here's why these look alike" instead of just
+    two percentages the user has to puzzle over themselves. Returns None
+    when there's no second match, the scores aren't close, or the two
+    matches don't actually share any of the user's reported symptoms
+    (a coincidentally similar score with nothing in common isn't a
+    "these look alike" story worth explaining)."""
+    if len(top_matches) < 2:
+        return None
+    a, b = top_matches[0], top_matches[1]
+    if a["score"] - b["score"] > CLOSE_MATCH_GAP:
+        return None
+
+    ids_a, ids_b = set(a["matched_ids"]), set(b["matched_ids"])
+    shared_ids = ids_a & ids_b
+    if not shared_ids:
+        return None
+
+    def labels(ids):
+        return sorted(
+            i18n.translated_symptom_label(i, SYMPTOM_LABELS[i], lang) for i in ids if i not in DURATION_PHRASES
+        )
+
+    return {
+        "name_a": a["display_name"],
+        "name_b": b["display_name"],
+        "score_a": a["score"],
+        "score_b": b["score"],
+        "shared": labels(shared_ids),
+        "only_a": labels(ids_a - ids_b),
+        "only_b": labels(ids_b - ids_a),
+    }
 
 
 def assess_urgency(all_selected, top_matches, age_group="", pregnant=False, lang="en"):
@@ -472,6 +509,7 @@ def result():
         triage=assess_urgency(all_selected, top_matches, age_group, pregnant, lang) if all_selected else None,
         detected=sorted(i18n.translated_symptom_label(i, SYMPTOM_LABELS[i], lang) for i in detected_only),
         low_confidence=low_confidence,
+        comparison=build_comparison(top_matches, lang),
         total_steps=len(QUESTIONS),
     )
 

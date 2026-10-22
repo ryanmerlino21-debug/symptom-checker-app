@@ -509,6 +509,49 @@ def test_primary_category_picks_the_most_overlapping_real_category():
     assert primary_category({"abdominal_pain", "diarrhea", "nausea", "vomiting", "fever"}) == "digestive"
 
 
+def test_comparison_box_shown_for_close_matches_with_shared_symptoms(client):
+    client.get("/start")
+    client.post("/emergency-check", data={})
+    client.post("/question/1", data={"symptoms": ["fever", "chills"]})
+    client.post("/question/2", data={"symptoms": ["cough", "shortness_of_breath"]})
+    client.post("/question/4", data={"symptoms": ["muscle_aches", "headache"]})
+    resp = client.get("/result").data.decode()
+    assert "comparison-box" in resp
+    assert "Why these two look similar" in resp
+    assert "Chills" in resp.split("Shared symptoms:")[1][:60]
+    assert "Only points toward Influenza:" in resp
+    assert "Only points toward Pneumonia:" in resp
+
+
+def test_comparison_box_absent_when_no_second_match(client):
+    client.get("/start")
+    client.post("/emergency-check", data={})
+    client.post("/question/4", data={"symptoms": ["headache", "muscle_aches"]})
+    client.post("/question/5", data={"symptoms": ["recurring"]})
+    resp = client.get("/result").data.decode()
+    assert "comparison-box" not in resp
+
+
+def test_build_comparison_returns_none_when_scores_are_far_apart():
+    from app import build_comparison
+
+    matches = [
+        {"display_name": "A", "score": 90, "matched_ids": ["fever"]},
+        {"display_name": "B", "score": 10, "matched_ids": ["fever"]},
+    ]
+    assert build_comparison(matches) is None
+
+
+def test_build_comparison_returns_none_without_shared_symptoms():
+    from app import build_comparison
+
+    matches = [
+        {"display_name": "A", "score": 60, "matched_ids": ["fever"]},
+        {"display_name": "B", "score": 55, "matched_ids": ["cough"]},
+    ]
+    assert build_comparison(matches) is None
+
+
 def test_theme_toggle_sets_data_theme_attribute(client):
     client.get("/theme/dark")
     page = client.get("/").data.decode()
