@@ -20,16 +20,24 @@ app.secret_key = os.environ.get("SECRET_KEY", "dev-secret-key-change-me")
 
 @app.context_processor
 def inject_i18n():
-    """Makes `lang` and `t(key)` available in every template without
-    passing them from every route -- see translations.py."""
+    """Makes `lang`, `theme`, and `t(key)` available in every template
+    without passing them from every route -- see translations.py."""
     lang = session.get("lang", "en")
-    return {"lang": lang, "t": lambda key: i18n.t(key, lang)}
+    theme = session.get("theme", "")  # "", "light", or "dark" -- "" lets the stylesheet follow the OS/browser preference
+    return {"lang": lang, "theme": theme, "t": lambda key: i18n.t(key, lang)}
 
 
 @app.route("/lang/<code>")
 def set_lang(code):
     if code in ("en", "es"):
         session["lang"] = code
+    return redirect(request.referrer or url_for("index"))
+
+
+@app.route("/theme/<mode>")
+def set_theme(mode):
+    if mode in ("light", "dark"):
+        session["theme"] = mode
     return redirect(request.referrer or url_for("index"))
 
 
@@ -87,6 +95,7 @@ def handle_500(error):
 # duration/severity checkboxes are part of the match, since their labels
 # read as full sentences rather than short noun phrases (see build_intro).
 LOW_CONFIDENCE_THRESHOLD = 35  # match score (0-100) below which we say so explicitly
+CLOSE_MATCH_GAP = 15  # point gap at/below which the top two matches get a comparison callout
 
 DURATION_PHRASES = {
     "under_3_days": "that started in the last few days",
@@ -119,6 +128,42 @@ def build_intro(matched_ids, condition_name, lang="en"):
             i18n.translated_duration_phrase(i, DURATION_PHRASES[i], lang) for i in qualifier_ids
         )
     return phrase + i18n.m("intro_suffix", lang, condition=condition_name)
+
+
+def build_comparison(top_matches, lang="en"):
+    """When the top two matches score within CLOSE_MATCH_GAP points of
+    each other, build a shared-vs-distinguishing symptom breakdown so a
+    close call reads as "here's why these look alike" instead of just
+    two percentages the user has to puzzle over themselves. Returns None
+    when there's no second match, the scores aren't close, or the two
+    matches don't actually share any of the user's reported symptoms
+    (a coincidentally similar score with nothing in common isn't a
+    "these look alike" story worth explaining)."""
+    if len(top_matches) < 2:
+        return None
+    a, b = top_matches[0], top_matches[1]
+    if a["score"] - b["score"] > CLOSE_MATCH_GAP:
+        return None
+
+    ids_a, ids_b = set(a["matched_ids"]), set(b["matched_ids"])
+    shared_ids = ids_a & ids_b
+    if not shared_ids:
+        return None
+
+    def labels(ids):
+        return sorted(
+            i18n.translated_symptom_label(i, SYMPTOM_LABELS[i], lang) for i in ids if i not in DURATION_PHRASES
+        )
+
+    return {
+        "name_a": a["display_name"],
+        "name_b": b["display_name"],
+        "score_a": a["score"],
+        "score_b": b["score"],
+        "shared": labels(shared_ids),
+        "only_a": labels(ids_a - ids_b),
+        "only_b": labels(ids_b - ids_a),
+    }
 
 
 def assess_urgency(all_selected, top_matches, age_group="", pregnant=False, lang="en"):
@@ -329,6 +374,31 @@ def question(step):
     )
 
 
+def primary_category(cond_symptoms):
+    """Picks a representative QUESTIONS category for a condition, purely
+    to choose an icon on the conditions-browse page -- the category
+    whose options overlap the most with the condition's own symptom
+    set. Derived entirely from data already in knowledge_base.py, not a
+    separate manual label that could drift out of sync with it.
+
+    duration_severity is excluded as a candidate: it describes how long
+    or severe something is, not what kind of condition it is, and a
+    condition that happens to carry two duration tags (e.g. both
+    "3_to_7_days" and "over_a_week") would otherwise out-score every
+    real symptom category on a technicality.
+    """
+    best_id, best_overlap = None, -1
+    for cat in QUESTIONS:
+        if cat["id"] == "duration_severity":
+            continue
+        cat_symptom_ids = {key for key, _ in cat["options"]}
+        overlap = len(cond_symptoms & cat_symptom_ids)
+        if overlap > best_overlap:
+            best_overlap = overlap
+            best_id = cat["id"]
+    return best_id
+
+
 @app.route("/conditions")
 def conditions():
     lang = session.get("lang", "en")
@@ -342,6 +412,7 @@ def conditions():
                 "seek_care": seek_care,
                 "mayo_url": info.get("mayo_url"),
                 "hopkins_url": info.get("hopkins_url"),
+                "category": primary_category(info["symptoms"]),
             }
         )
     return render_template("conditions.html", conditions=translated)
@@ -438,6 +509,7 @@ def result():
         triage=assess_urgency(all_selected, top_matches, age_group, pregnant, lang) if all_selected else None,
         detected=sorted(i18n.translated_symptom_label(i, SYMPTOM_LABELS[i], lang) for i in detected_only),
         low_confidence=low_confidence,
+        comparison=build_comparison(top_matches, lang),
         total_steps=len(QUESTIONS),
     )
 

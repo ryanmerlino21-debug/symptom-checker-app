@@ -459,3 +459,115 @@ def test_ordinary_condition_does_not_show_the_urgency_badge(client):
     resp = client.get("/result")
     assert b"Tension Headache" in resp.data
     assert b"Typically needs prompt care" not in resp.data
+
+
+def test_top_match_is_visually_labeled_and_only_once(client):
+    client.get("/example")
+    resp = client.get("/result")
+    assert resp.data.count(b"match-card-top") == 1
+    assert resp.data.count(b"Top match") == 1
+
+
+def test_match_card_secondary_details_are_collapsed_by_default(client):
+    client.get("/example")
+    resp = client.get("/result").data.decode()
+    # The evidence/NIH/sources content is still in the page (nothing lost
+    # for accessibility, search, or printing) -- just tucked inside a
+    # native, collapsed <details> instead of always being on screen.
+    assert "<details" in resp
+    assert "evidence-box" in resp
+    assert "<details" in resp.split("evidence-box")[0][-500:]
+
+
+def test_question_page_shows_a_category_icon(client):
+    client.get("/start")
+    client.post("/emergency-check", data={})
+    resp = client.get("/question/1").data.decode()
+    assert 'viewBox="0 0 24 24"' in resp
+    assert "<h2>" in resp and "icon" in resp.split("<h2>")[1].split("</h2>")[0]
+
+
+def test_conditions_page_shows_one_icon_per_condition(client):
+    resp = client.get("/conditions").data.decode()
+    # 14 condition icons + the back-link icon + the site-header logo icon.
+    assert resp.count('<svg class="icon"') == 16
+
+
+def test_primary_category_excludes_duration_severity():
+    # Regression guard: Sinusitis carries two duration/severity tags
+    # (3_to_7_days and over_a_week), which used to make duration_severity
+    # win the icon pick on a technicality rather than a real symptom
+    # category actually describing the condition.
+    from app import primary_category
+
+    assert primary_category({"3_to_7_days", "over_a_week", "fatigue"}) != "duration_severity"
+
+
+def test_primary_category_picks_the_most_overlapping_real_category():
+    from app import primary_category
+
+    assert primary_category({"abdominal_pain", "diarrhea", "nausea", "vomiting", "fever"}) == "digestive"
+
+
+def test_comparison_box_shown_for_close_matches_with_shared_symptoms(client):
+    client.get("/start")
+    client.post("/emergency-check", data={})
+    client.post("/question/1", data={"symptoms": ["fever", "chills"]})
+    client.post("/question/2", data={"symptoms": ["cough", "shortness_of_breath"]})
+    client.post("/question/4", data={"symptoms": ["muscle_aches", "headache"]})
+    resp = client.get("/result").data.decode()
+    assert "comparison-box" in resp
+    assert "Why these two look similar" in resp
+    assert "Chills" in resp.split("Shared symptoms:")[1][:60]
+    assert "Only points toward Influenza:" in resp
+    assert "Only points toward Pneumonia:" in resp
+
+
+def test_comparison_box_absent_when_no_second_match(client):
+    client.get("/start")
+    client.post("/emergency-check", data={})
+    client.post("/question/4", data={"symptoms": ["headache", "muscle_aches"]})
+    client.post("/question/5", data={"symptoms": ["recurring"]})
+    resp = client.get("/result").data.decode()
+    assert "comparison-box" not in resp
+
+
+def test_build_comparison_returns_none_when_scores_are_far_apart():
+    from app import build_comparison
+
+    matches = [
+        {"display_name": "A", "score": 90, "matched_ids": ["fever"]},
+        {"display_name": "B", "score": 10, "matched_ids": ["fever"]},
+    ]
+    assert build_comparison(matches) is None
+
+
+def test_build_comparison_returns_none_without_shared_symptoms():
+    from app import build_comparison
+
+    matches = [
+        {"display_name": "A", "score": 60, "matched_ids": ["fever"]},
+        {"display_name": "B", "score": 55, "matched_ids": ["cough"]},
+    ]
+    assert build_comparison(matches) is None
+
+
+def test_theme_toggle_sets_data_theme_attribute(client):
+    client.get("/theme/dark")
+    page = client.get("/").data.decode()
+    assert 'data-theme="dark"' in page
+    assert '<a href="/theme/dark" class="active"' in page
+
+
+def test_theme_toggle_rejects_invalid_values(client):
+    client.get("/theme/not-a-real-theme")
+    page = client.get("/").data.decode()
+    # Falls back to following the OS/browser preference (no explicit
+    # override), rather than silently accepting a bogus value.
+    assert 'data-theme=""' in page
+
+
+def test_theme_defaults_to_following_system_preference(client):
+    page = client.get("/").data.decode()
+    assert 'data-theme=""' in page
+    assert 'content="light dark"' in page
