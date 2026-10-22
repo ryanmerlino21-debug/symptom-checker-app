@@ -426,19 +426,27 @@ def test_how_it_works_page_translates_to_spanish(client):
     assert "Esto no es IA".encode() in resp.data
 
 
-def test_progress_bar_reflects_position_in_the_whole_flow(client):
+def test_progress_bar_is_empty_on_the_emergency_check_screen(client):
     client.get("/start")
-    # 5 questions + the emergency-check screen = 6 screens total; the
-    # emergency-check screen is screen 1 of 6.
     emergency_page = client.get("/emergency-check").data.decode()
-    assert 'aria-valuenow="17"' in emergency_page
-    assert "width: 17%" in emergency_page
+    assert 'aria-valuenow="0"' in emergency_page
+    assert "width: 0%" in emergency_page
 
+
+def test_progress_bar_fills_by_simple_step_over_total(client):
+    # Question N of 5 should fill N/5 of the bar -- 20% at question 1, not
+    # some formula that folds the emergency-check screen in and starts
+    # the bar already a third full before the user has answered anything.
+    client.get("/start")
     client.post("/emergency-check", data={})
-    # Question 1 is screen 2 of 6.
     q1_page = client.get("/question/1").data.decode()
-    assert 'aria-valuenow="33"' in q1_page
-    assert "width: 33%" in q1_page
+    assert 'aria-valuenow="20"' in q1_page
+    assert "width: 20%" in q1_page
+
+    client.post("/question/1", data={"symptoms": ["fever"]})
+    q2_page = client.get("/question/2").data.decode()
+    assert 'aria-valuenow="40"' in q2_page
+    assert "width: 40%" in q2_page
 
 
 def test_high_urgency_condition_shows_a_badge_on_its_match_card(client):

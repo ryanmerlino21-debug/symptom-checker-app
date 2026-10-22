@@ -642,6 +642,14 @@ fieldset.options, fieldset.options-redflag {
   color: var(--color-text);
 }
 
+.text-input::placeholder {
+  /* Without this, the browser's own default placeholder styling takes
+     over -- in dark mode that rendered as a muddy, hard-to-read gray
+     that nearly disappeared into the input's background. */
+  color: var(--color-text-muted);
+  opacity: 1;
+}
+
 .form-error {
   color: var(--color-danger-text);
   font-weight: 600;

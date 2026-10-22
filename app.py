@@ -327,7 +327,6 @@ def emergency_check():
     return render_template(
         "emergency_check.html",
         red_flags=i18n.translated_red_flags(session.get("lang", "en")),
-        total=len(QUESTIONS),
         saved=session.get("red_flags", []),
         saved_age_group=session.get("age_group", ""),
         saved_pregnant=session.get("pregnant", False),
