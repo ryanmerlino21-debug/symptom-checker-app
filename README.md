@@ -85,4 +85,4 @@ To set up a separate instance: Render dashboard → **New → Web Service** → 
 
 ## Credits
 
-Icons: [Heroicons](https://github.com/tailwindlabs/heroicons) (MIT License, Tailwind Labs), embedded directly in the templates.
+Most interface icons (back arrow, print, clipboard-check, etc.) are from [Heroicons](https://github.com/tailwindlabs/heroicons) (MIT License, Tailwind Labs), embedded directly in the templates. The hero/results illustrations, the social-preview image, and the five question-category icons (`templates/_icons.html`) are original, hand-drawn for this project.

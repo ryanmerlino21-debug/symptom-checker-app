@@ -2,8 +2,8 @@
 {% block content %}
   <img class="hero-illustration" src="{{ url_for('static', filename='illustrations/hero.svg') }}" alt="" aria-hidden="true">
 
-  <div class="progress-track" role="progressbar" aria-valuenow="{{ (1 / (total + 1) * 100) | round | int }}" aria-valuemin="0" aria-valuemax="100" aria-label="{{ t('progress_bar_label') }}">
-    <div class="progress-fill" style="width: {{ (1 / (total + 1) * 100) | round | int }}%;"></div>
+  <div class="progress-track" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100" aria-label="{{ t('progress_bar_label') }}">
+    <div class="progress-fill" style="width: 0%;"></div>
   </div>
 
   <h2>
