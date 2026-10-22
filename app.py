@@ -329,6 +329,31 @@ def question(step):
     )
 
 
+def primary_category(cond_symptoms):
+    """Picks a representative QUESTIONS category for a condition, purely
+    to choose an icon on the conditions-browse page -- the category
+    whose options overlap the most with the condition's own symptom
+    set. Derived entirely from data already in knowledge_base.py, not a
+    separate manual label that could drift out of sync with it.
+
+    duration_severity is excluded as a candidate: it describes how long
+    or severe something is, not what kind of condition it is, and a
+    condition that happens to carry two duration tags (e.g. both
+    "3_to_7_days" and "over_a_week") would otherwise out-score every
+    real symptom category on a technicality.
+    """
+    best_id, best_overlap = None, -1
+    for cat in QUESTIONS:
+        if cat["id"] == "duration_severity":
+            continue
+        cat_symptom_ids = {key for key, _ in cat["options"]}
+        overlap = len(cond_symptoms & cat_symptom_ids)
+        if overlap > best_overlap:
+            best_overlap = overlap
+            best_id = cat["id"]
+    return best_id
+
+
 @app.route("/conditions")
 def conditions():
     lang = session.get("lang", "en")
@@ -342,6 +367,7 @@ def conditions():
                 "seek_care": seek_care,
                 "mayo_url": info.get("mayo_url"),
                 "hopkins_url": info.get("hopkins_url"),
+                "category": primary_category(info["symptoms"]),
             }
         )
     return render_template("conditions.html", conditions=translated)

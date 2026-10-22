@@ -477,3 +477,33 @@ def test_match_card_secondary_details_are_collapsed_by_default(client):
     assert "<details" in resp
     assert "evidence-box" in resp
     assert "<details" in resp.split("evidence-box")[0][-500:]
+
+
+def test_question_page_shows_a_category_icon(client):
+    client.get("/start")
+    client.post("/emergency-check", data={})
+    resp = client.get("/question/1").data.decode()
+    assert 'viewBox="0 0 24 24"' in resp
+    assert "<h2>" in resp and "icon" in resp.split("<h2>")[1].split("</h2>")[0]
+
+
+def test_conditions_page_shows_one_icon_per_condition(client):
+    resp = client.get("/conditions").data.decode()
+    # 14 condition icons + the back-link icon + the site-header logo icon.
+    assert resp.count('<svg class="icon"') == 16
+
+
+def test_primary_category_excludes_duration_severity():
+    # Regression guard: Sinusitis carries two duration/severity tags
+    # (3_to_7_days and over_a_week), which used to make duration_severity
+    # win the icon pick on a technicality rather than a real symptom
+    # category actually describing the condition.
+    from app import primary_category
+
+    assert primary_category({"3_to_7_days", "over_a_week", "fatigue"}) != "duration_severity"
+
+
+def test_primary_category_picks_the_most_overlapping_real_category():
+    from app import primary_category
+
+    assert primary_category({"abdominal_pain", "diarrhea", "nausea", "vomiting", "fever"}) == "digestive"
