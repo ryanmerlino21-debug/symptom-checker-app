@@ -32,4 +32,18 @@ Symptom-checker Flask app for CAI 5724 (AI Design Project), UF. See `README.md` 
 
 ## Course context
 
-CAI 5724 AI Design Project. The original Milestone 2 architecture planned four trained/retrieval AI modules; we deliberately kept rule-based stand-ins for all four instead (no safe dataset for an urgency classifier, Mayo/Hopkins block automated retrieval, an LLM added cost/risk for a health tool) -- see `/how-it-works` in the live app and the README's "On real AI vs. what's actually here" section for the full reasoning. This was a considered pivot, not a shortcut -- don't "fix" it by trying to bolt on a real model without discussing it first.
+CAI 5724 AI Design Project, Ryan Merlino & Hugo Resendez. The original Milestone 2 architecture planned four trained/retrieval AI modules; we deliberately kept rule-based stand-ins for all four instead (no safe dataset for an urgency classifier, Mayo/Hopkins block automated retrieval, an LLM added cost/risk for a health tool) -- see `/how-it-works` in the live app and the README's "On real AI vs. what's actually here" section for the full reasoning. This was a considered pivot, not a shortcut -- don't "fix" it by trying to bolt on a real model without discussing it first.
+
+## Project status
+
+(Last reviewed when this section was written -- if it's been a while, trust `git log` and the actual repo state over anything below that looks stale.)
+
+- **In-class presentation: November 4.** Full script, a 20-step click-by-click demo path (tested against the real app, not improvised), and Q&A prep live in `Presentation Script.pdf` at the repo root -- also linked at the top of the README. Read that before prepping for the presentation instead of starting from scratch.
+- **Repo visibility is intentionally private**, by Ryan's explicit choice -- he plans to share it with the instructor at the final submission deadline (Dec 2), not before. This was a deliberate decision after weighing it, not an oversight. Don't re-suggest making it public unless asked.
+- **The app/GitHub-facing rubric items** (Final AI Prototype + Final Interactive Demo, 20% of the grade) have been checked against the official AI Design Project Guidelines PDF multiple times as the app evolved, and were strong at every check -- working without error, clearly motivated, appropriately complex, fully on GitHub, with real commit-history evidence of iteration.
+- **Not started yet, and worth more to the grade than further app polish at this point:**
+  - The **AI Teaming Log** (a required milestone, reflecting on working with an AI agent -- this project's development history is unusually good raw material for it).
+  - The **Responsible Deployment Plan** (a required milestone -- the How This Tool Works page's "what this can't do" and "where bias could creep in" sections are a running start).
+  - The actual **Final Report** (due at the end of the semester; separate from the Milestone 2/3 Word docs already completed -- needs Abstract/Introduction/Methods/Results/Discussion/Responsible Deployment Plan/AI Teaming Log/contributions sections per the guidelines PDF).
+  - Check Canvas for the current, binding due dates on these -- the guidelines PDF's own schedule is explicitly tentative, and it's been known to slip.
+- **Weekly Milestones (60% of the overall grade) and the live Presentation itself are tracked on Canvas and happen in person** -- nothing in this repo can verify or substitute for either one.
