@@ -459,3 +459,21 @@ def test_ordinary_condition_does_not_show_the_urgency_badge(client):
     resp = client.get("/result")
     assert b"Tension Headache" in resp.data
     assert b"Typically needs prompt care" not in resp.data
+
+
+def test_top_match_is_visually_labeled_and_only_once(client):
+    client.get("/example")
+    resp = client.get("/result")
+    assert resp.data.count(b"match-card-top") == 1
+    assert resp.data.count(b"Top match") == 1
+
+
+def test_match_card_secondary_details_are_collapsed_by_default(client):
+    client.get("/example")
+    resp = client.get("/result").data.decode()
+    # The evidence/NIH/sources content is still in the page (nothing lost
+    # for accessibility, search, or printing) -- just tucked inside a
+    # native, collapsed <details> instead of always being on screen.
+    assert "<details" in resp
+    assert "evidence-box" in resp
+    assert "<details" in resp.split("evidence-box")[0][-500:]

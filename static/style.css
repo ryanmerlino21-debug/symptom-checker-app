@@ -256,6 +256,39 @@ fieldset.options, fieldset.options-redflag {
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
 }
 
+.match-card-top {
+  border-color: #0d9488;
+  box-shadow: 0 2px 8px rgba(15, 118, 110, 0.14);
+}
+
+.top-match-label {
+  margin: 0 0 0.4rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #0f766e;
+}
+
+.match-more-details {
+  margin-top: 0.8rem;
+}
+
+.match-more-details summary {
+  cursor: pointer;
+  color: #0f766e;
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+
+.match-more-details summary::marker {
+  color: #0f766e;
+}
+
+.match-more-details > :not(summary) {
+  margin-top: 0.6rem;
+}
+
 .personalized-intro {
   font-style: italic;
   color: #374151;
@@ -539,6 +572,14 @@ fieldset.options, fieldset.options-redflag {
   .match-card {
     box-shadow: none;
     break-inside: avoid;
+  }
+
+  .match-more-details summary {
+    display: none;
+  }
+
+  .match-more-details > :not(summary) {
+    display: block !important;
   }
 
   body {
