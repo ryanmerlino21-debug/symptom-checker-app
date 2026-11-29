@@ -6,6 +6,8 @@ A symptom education and triage tool for CAI 5724 (AI Design Project). It is **ed
 
 **📄 [Presentation Script](Presentation%20Script.pdf)** -- the full script, click-by-click demo path, and Q&A prep for our November 4 in-class presentation.
 
+**📄 [Final Report](Final%20Report.pdf)** -- the final written report (problem, system overview, datasets, AI models/tools, development process, results, limitations, and next steps).
+
 ## Team
 
 - Ryan Merlino
